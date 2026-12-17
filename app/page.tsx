@@ -2,6 +2,13 @@
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
+function signInCallback() {
+  const next = new URLSearchParams(window.location.search).get("next") || "/portal";
+  const callback = new URL("/auth/callback", window.location.origin);
+  callback.searchParams.set("next", next);
+  return callback.href;
+}
+
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -9,17 +16,11 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const supabase = supabaseBrowser();
 
-  const next =
-    typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search).get("next") || "/portal"
-      : "/portal";
-  const redirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`;
-
   async function google() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo, queryParams: { access_type: "offline", prompt: "consent" } },
+      options: { redirectTo: signInCallback(), queryParams: { access_type: "offline", prompt: "consent" } },
     });
     if (error) { setErr(error.message); setBusy(false); }
   }
@@ -30,7 +31,7 @@ export default function SignIn() {
     setBusy(true); setErr("");
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: redirectTo, shouldCreateUser: true },
+      options: { emailRedirectTo: signInCallback(), shouldCreateUser: true },
     });
     setBusy(false);
     error ? setErr(error.message) : setSent(true);

@@ -69,8 +69,9 @@ environment variables are identical.
 | `RESEND_API_KEY` | from resend.com — see below |
 | `EMAIL_FROM` | `Real Estate Connection <team@my.rec.homes>` |
 
-`NEXT_PUBLIC_SITE_URL` is load-bearing: invite links and the OAuth callback are built from
-it. If it still says `localhost` in production, invite emails will carry dead links.
+`NEXT_PUBLIC_SITE_URL` is used for links in invite and appointment emails. If it still
+says `localhost` in production, those emails will carry dead links. Google and email
+sign-in from the home page return to the host where sign-in started.
 
 ### Option A — Netlify
 
@@ -88,6 +89,10 @@ rather than in the Next.js server. The auth gate works there — it reads and re
 Supabase session cookie the same way — but if sign-in ever loops back to `/` instead of
 landing on `/portal`, that middleware is the first place to look, not Supabase. Route
 handlers under `app/api/` run as normal serverless functions.
+
+For Deploy Previews, scope `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to
+`deploy-preview` and allow the preview host's `/auth/callback` URL in the preview Supabase
+project's redirect settings. Use the same preview URL to start and finish signing in.
 
 ### Option B — Vercel
 

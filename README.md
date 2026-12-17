@@ -22,6 +22,9 @@ Claude proposes changes to the left column. It never applies them. Every version
 
 ## Repo
 
+Netlify builds from the repository root. Keep the unpacked application source here;
+`rec-portal.zip` is a distribution archive, not a build input.
+
 ```
 app/                   Next.js app — client portal + staff console
 components/            Intake engine, thread, documents, appointments, admin panel

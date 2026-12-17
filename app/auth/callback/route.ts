@@ -10,15 +10,16 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get("code");
   const token_hash = searchParams.get("token_hash");
   const type = searchParams.get("type");
-  const next = searchParams.get("next") || "/portal";
+  const next = searchParams.get("next");
+  const destination = new URL(origin + (next?.startsWith("/") && !next.startsWith("//") ? next : "/portal"));
   const supabase = supabaseServer();
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    if (!error) return NextResponse.redirect(destination);
   } else if (token_hash && type) {
     const { error } = await supabase.auth.verifyOtp({ token_hash, type: type as any });
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    if (!error) return NextResponse.redirect(destination);
   }
   return NextResponse.redirect(`${origin}/?error=auth`);
 }
