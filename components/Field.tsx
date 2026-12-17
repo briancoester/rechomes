@@ -1,0 +1,82 @@
+"use client";
+import { STATES, type Field as F } from "@/lib/framework";
+
+type Props = { f: F; value: any; onChange: (k: string, v: any) => void };
+
+export default function Field({ f, value, onChange }: Props) {
+  const id = "f_" + f.k;
+  const set = (v: any) => onChange(f.k, v);
+  const hint = f.hint ? <span className="hint">{f.hint}</span> : null;
+  const wrap = (inner: React.ReactNode) => (
+    <label className="f" htmlFor={id}>{f.l}{hint}{inner}</label>
+  );
+
+  switch (f.t) {
+    case "textarea":
+      return wrap(<textarea id={id} value={value ?? ""} onChange={(e) => set(e.target.value)} />);
+    case "select":
+      return wrap(
+        <select id={id} value={value ?? ""} onChange={(e) => set(e.target.value)}>
+          <option value="">Choose one</option>
+          {f.o!.map((o) => <option key={o}>{o}</option>)}
+        </select>
+      );
+    case "state":
+      return wrap(
+        <select id={id} value={value ?? ""} onChange={(e) => set(e.target.value)}>
+          <option value="">—</option>
+          {STATES.map((o) => <option key={o}>{o}</option>)}
+        </select>
+      );
+    case "number":
+      return wrap(<input id={id} type="number" min="0" step={f.step} value={value ?? ""} onChange={(e) => set(e.target.value)} />);
+    case "money":
+      return wrap(<input id={id} type="text" inputMode="numeric" placeholder="$" value={value ?? ""} onChange={(e) => set(e.target.value)} />);
+    case "zip":
+      return wrap(<input id={id} type="text" inputMode="numeric" maxLength={5} value={value ?? ""} onChange={(e) => set(e.target.value)} />);
+    case "date":
+      return wrap(<input id={id} type="date" value={value ?? ""} onChange={(e) => set(e.target.value)} />);
+    case "seg":
+      return wrap(
+        <div className="seg" role="group" style={{ marginTop: 8 }}>
+          {f.o!.map((o) => (
+            <button key={o} type="button" aria-pressed={value === o} onClick={() => set(o)}>{o}</button>
+          ))}
+        </div>
+      );
+    case "multi": {
+      const arr: string[] = Array.isArray(value) ? value : [];
+      return wrap(
+        <div className="chips">
+          {f.o!.map((o) => (
+            <button
+              key={o} type="button" className="chip" aria-pressed={arr.includes(o)}
+              onClick={() => set(arr.includes(o) ? arr.filter((x) => x !== o) : [...arr, o])}
+            >{o}</button>
+          ))}
+        </div>
+      );
+    }
+    case "grid": {
+      const g: Record<string, string> = value && typeof value === "object" ? value : {};
+      return (
+        <>
+          <label className="f">{f.l}{hint}</label>
+          {f.rows!.map((r) => (
+            <div className="gridrow" key={r}>
+              <span>{r}</span>
+              <span className="seg" role="group" aria-label={r}>
+                {f.o!.map((o) => (
+                  <button key={o} type="button" aria-pressed={g[r] === o}
+                    onClick={() => set({ ...g, [r]: o })}>{o}</button>
+                ))}
+              </span>
+            </div>
+          ))}
+        </>
+      );
+    }
+    default:
+      return wrap(<input id={id} type="text" value={value ?? ""} onChange={(e) => set(e.target.value)} />);
+  }
+}

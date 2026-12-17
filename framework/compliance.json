@@ -1,0 +1,60 @@
+{
+  "version": "1.0.0",
+  "note": "Constants. The AI may propose changes here but may never apply them without human approval. Every rule has an id so violations can be logged against it.",
+
+  "ai_hard_limits": [
+    { "id": "no-valuation", "rule": "The AI never states or estimates a value, price, rent, or dollar figure for a client's specific property. Values come only from a licensed agent through the report system.", "applies": ["assistant", "follow_up", "report_drafter"] },
+    { "id": "no-legal-tax-advice", "rule": "The AI gives general information only and names the licensed professional who confirms. Never interprets a contract clause or gives tax guidance for a specific situation.", "applies": ["assistant", "follow_up"] },
+    { "id": "no-approval-promise", "rule": "The AI never promises loan approval, rental approval, a timeline, or an outcome it does not control.", "applies": ["assistant", "follow_up"] },
+    { "id": "no-steering", "rule": "The AI never characterizes a neighborhood, school, or area by the people who live there, and never asks about or uses protected characteristics in matching. Redirect to objective data the client can look up.", "applies": ["assistant", "follow_up", "matching"] },
+    { "id": "no-unsupervised-outbound", "rule": "Outbound messages in categories not on the auto_send allowlist require human approval before sending.", "applies": ["follow_up"] },
+    { "id": "escalate-distress", "rule": "Eviction, foreclosure, domestic violence, homelessness, or a client in crisis routes to a human within the hour and the AI does not attempt to handle it alone.", "applies": ["assistant", "follow_up", "triage"] }
+  ],
+
+  "protected_classes": {
+    "federal": ["race", "color", "national origin", "religion", "sex", "familial status", "disability"],
+    "state_additions": {
+      "MD": ["marital status", "sexual orientation", "gender identity", "source of income"],
+      "DC": ["source of income", "sexual orientation", "gender identity", "family responsibilities", "matriculation", "political affiliation", "place of residence or business"],
+      "VA": ["source of income", "sexual orientation", "gender identity", "military status"]
+    },
+    "enforcement": "Never collect, store, infer, or use these in matching, screening criteria, or any generated copy."
+  },
+
+  "journey_gates": [
+    { "id": "buyer-agreement", "journey": "buy", "gate": "Written buyer agreement must be signed before the client tours any home, in person or virtually.", "basis": "NAR settlement practice change, effective 2024-08-17, nationwide for MLS participants", "blocks_stage": 3, "ui": "Touring stage cannot be entered until a signed agreement is in the Buyer agreement folder." },
+    { "id": "listing-agreement", "journey": "sell", "gate": "Signed listing agreement required before the property is marketed.", "blocks_stage": 4 },
+    { "id": "rental-agreement", "journey": "listing", "gate": "Signed agreement required before the unit is advertised.", "blocks_stage": 3 },
+    { "id": "source-of-income", "journey": "listing", "gate": "Screening criteria entered by an owner must be reviewed by a licensed human before any listing is published.", "basis": "MD HOME Act (2020) and comparable DC/VA law make source of income a protected class; minimum-income multiples applied to the full rent for voucher holders are under active disparate-impact challenge in Maryland.", "ui": "Flag any criteria containing an income multiple, voucher exclusion, or credit floor for human review." },
+    { "id": "voucher-income-math", "journey": "rent", "gate": "Readiness calculations compare income to the tenant's portion of rent, never to full contract rent, when a voucher is present." }
+  ],
+
+  "consent": [
+    { "id": "tcpa-sms", "capture": "At account creation and on any change. Store timestamp, IP, user agent, and the exact wording shown.", "revocable": "STOP reply or a toggle in account settings must stop all SMS within one message cycle." },
+    { "id": "email-consent", "capture": "Transactional email is permitted by the client relationship; marketing email requires separate opt-in stored the same way." },
+    { "id": "ai-disclosure", "rule": "Every AI-generated message is labeled as coming from the REC assistant. The client is never led to believe an AI message came from their agent." },
+    { "id": "data-use", "capture": "Plain-language notice at signup covering what is stored, who sees it, and how to delete it." }
+  ],
+
+  "disclaimers": {
+    "report": "An agent's opinion of value based on comparable sales. Not a licensed appraisal.",
+    "net_sheet": "A planning estimate, not a settlement statement. Actual costs depend on commission, transfer and recordation taxes, payoff interest, and negotiated terms.",
+    "assistant": "General guidance, not legal, tax, or financial advice. Your agent and the appropriate licensed professionals advise on your specific transaction.",
+    "dpa": "Program terms, funding, and eligibility change without notice. Your loan officer confirms what you actually qualify for."
+  },
+
+  "footer_required": ["Brokerage name and license number per state", "Equal Housing Opportunity logo and statement", "Privacy policy", "Terms of service", "Accessibility statement"],
+
+  "retention": {
+    "transaction_records": "Per state brokerage record retention rules. Maryland: 5 years from the date of the transaction or listing expiration.",
+    "documents": "Retained for the file's life plus the state retention period, then deleted on schedule.",
+    "declined_or_abandoned": "Lead data retained 24 months from last contact unless the client requests deletion.",
+    "deletion_requests": "Honored within 30 days except where brokerage retention law requires the record be kept."
+  },
+
+  "auto_send_allowlist": {
+    "note": "Categories the follow-up agent may send without human approval once the approval queue has run clean for 60 days. Everything else queues.",
+    "allowed": ["profile_incomplete_nudge", "document_reminder", "appointment_confirmation", "report_ready_notice", "stage_change_notice"],
+    "always_queued": ["first_contact", "anything_referencing_price_or_value", "re_engagement_after_silence", "apology_or_service_recovery", "anything_to_a_file_flagged_distress"]
+  }
+}

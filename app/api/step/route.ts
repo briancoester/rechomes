@@ -1,0 +1,31 @@
+import { NextResponse } from "next/server";
+import { supabaseServer } from "@/lib/supabase/server";
+import { logEvent } from "@/lib/events";
+import { journey } from "@/lib/framework";
+
+/** Saves one intake screen onto an existing file. Steps never go backwards. */
+export async function POST(req: Request) {
+  const supabase = supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
+  const { fileId, data, stepIndex } = await req.json();
+
+  const { data: current, error: readErr } = await supabase
+    .from("files").select("id, journey, steps_done").eq("id", fileId).single();
+  if (readErr || !current) return NextResponse.json({ error: "File not found" }, { status: 404 });
+
+  const stepsDone = Math.max(current.steps_done ?? 0, (stepIndex ?? 0) + 1);
+
+  const { error } = await supabase
+    .from("files").update({ data, steps_done: stepsDone }).eq("id", fileId);
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  if (stepsDone > (current.steps_done ?? 0)) {
+    await logEvent({
+      fileId, profileId: user.id, actor: "client", type: "profile.step_completed",
+      payload: { step: stepsDone, of: journey(current.journey).steps.length },
+    });
+  }
+  return NextResponse.json({ fileId });
+}

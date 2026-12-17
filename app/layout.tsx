@@ -1,0 +1,45 @@
+import "./globals.css";
+import Link from "next/link";
+import type { Metadata, Viewport } from "next";
+import { getMe, isStaffRole } from "@/lib/auth";
+
+export const metadata: Metadata = {
+  title: "My.REC.Homes",
+  description: "Your real estate journey, in one place. Real Estate Connection.",
+};
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const me = await getMe();
+  return (
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body>
+        <div className="wrap">
+          <header className="bar">
+            <Link className="brand" href={isStaffRole(me?.role) ? "/admin" : "/portal"}>
+              My.<span>REC</span>.Homes
+            </Link>
+            {isStaffRole(me?.role) && (
+              <span style={{ display: "flex", gap: 4 }}>
+                <Link className="linkbtn" href="/admin">Files</Link>
+                <Link className="linkbtn" href="/portal">My portal</Link>
+              </span>
+            )}
+          </header>
+          {children}
+        </div>
+        <footer className="wrap disclaim" style={{ paddingTop: 0 }}>
+          Real Estate Connection · Equal Housing Opportunity · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+        </footer>
+      </body>
+    </html>
+  );
+}
