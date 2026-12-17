@@ -1,0 +1,25 @@
+# Netlify deploys this app through the Next.js Runtime (OpenNext-based), which is
+# auto-installed on build — there is no plugin to add by hand.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Next 14 needs Node 18.17+. Pinning avoids a surprise when Netlify moves its default.
+  NODE_VERSION = "20"
+
+# Documents are fetched from Supabase with short-lived signed URLs, and every page is
+# user-specific, so nothing here should ever be cached by a shared CDN.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
