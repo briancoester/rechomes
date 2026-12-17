@@ -1,0 +1,1476 @@
+{
+  "version": "1.0.0",
+  "journeys": {
+    "sell": {
+      "label": "Sell a home",
+      "sub": "Value report, prep plan, listing",
+      "stages": [
+        [
+          "Home profile",
+          "What you told us about the property"
+        ],
+        [
+          "Value report",
+          "As-is and as-repaired, prepared by your agent"
+        ],
+        [
+          "Listing consultation",
+          "Walk the home together and set the plan"
+        ],
+        [
+          "Prep the home",
+          "Repairs, cleaning, staging, photos"
+        ],
+        [
+          "Live on the market",
+          "On the MLS and REC.Homes"
+        ],
+        [
+          "Offers",
+          "Compare price, terms, and financing"
+        ],
+        [
+          "Under contract",
+          "Inspection, appraisal, buyer's loan"
+        ],
+        [
+          "Closed",
+          "Keys handed over, proceeds paid"
+        ]
+      ],
+      "folders": [
+        [
+          "Value report",
+          "Your as-is and as-repaired values and the sales behind them.",
+          "agent"
+        ],
+        [
+          "Listing agreement",
+          "Signed before the home goes live.",
+          "agent"
+        ],
+        [
+          "Repair estimates",
+          "Contractor quotes for recommended work.",
+          "both"
+        ],
+        [
+          "Work completed",
+          "Receipts, invoices, permits. Buyers ask.",
+          "you"
+        ],
+        [
+          "Disclosures",
+          "Property condition and state forms.",
+          "both"
+        ],
+        [
+          "Photos",
+          "Phone photos now, listing photos later.",
+          "both"
+        ],
+        [
+          "Title and payoff",
+          "Mortgage payoff, deed, survey.",
+          "you"
+        ],
+        [
+          "Other",
+          "Anything else for this sale.",
+          "both"
+        ]
+      ],
+      "tasks": [
+        "Add photos of each room",
+        "Upload your latest mortgage statement",
+        "Add HOA contact and fees, if any",
+        "Pick a time for your listing consultation"
+      ],
+      "steps": [
+        {
+          "title": "Which home are you selling?",
+          "fields": [
+            {
+              "k": "street",
+              "l": "Street address",
+              "t": "text",
+              "req": 1
+            },
+            {
+              "k": "unit",
+              "l": "Unit",
+              "hint": "Optional",
+              "t": "text"
+            },
+            {
+              "k": "city",
+              "l": "City",
+              "t": "text",
+              "req": 1,
+              "half": 1
+            },
+            {
+              "k": "state",
+              "l": "State",
+              "t": "state",
+              "req": 1,
+              "half": 1
+            },
+            {
+              "k": "zip",
+              "l": "ZIP",
+              "t": "zip",
+              "req": 1,
+              "half": 1
+            }
+          ]
+        },
+        {
+          "title": "The basics",
+          "note": "Best guesses are fine. Your agent confirms against public records.",
+          "fields": [
+            {
+              "k": "style",
+              "l": "Property style",
+              "t": "select",
+              "o": [
+                "Single-family",
+                "Townhouse",
+                "Condo",
+                "Multi-family (2–4 units)",
+                "Manufactured",
+                "Land",
+                "Other"
+              ],
+              "req": 1
+            },
+            {
+              "k": "beds",
+              "l": "Bedrooms",
+              "t": "number",
+              "half": 1
+            },
+            {
+              "k": "baths",
+              "l": "Bathrooms",
+              "t": "number",
+              "step": ".5",
+              "half": 1
+            },
+            {
+              "k": "sqft",
+              "l": "Finished sq ft",
+              "t": "number",
+              "half": 1
+            },
+            {
+              "k": "year",
+              "l": "Year built",
+              "t": "number",
+              "half": 1
+            },
+            {
+              "k": "basement",
+              "l": "Basement",
+              "t": "select",
+              "o": [
+                "None",
+                "Unfinished",
+                "Partly finished",
+                "Finished"
+              ],
+              "half": 1
+            },
+            {
+              "k": "parking",
+              "l": "Parking",
+              "t": "select",
+              "o": [
+                "None",
+                "Driveway",
+                "1-car garage",
+                "2-car garage",
+                "3+ car garage",
+                "Assigned space"
+              ],
+              "half": 1
+            },
+            {
+              "k": "hoa",
+              "l": "HOA or condo fee",
+              "hint": "Monthly amount, or leave blank",
+              "t": "text"
+            }
+          ]
+        },
+        {
+          "title": "How's the condition?",
+          "note": "This is what separates your as-is value from your as-repaired value.",
+          "fields": [
+            {
+              "k": "cond",
+              "l": "Rate each area",
+              "t": "grid",
+              "rows": [
+                "Kitchen",
+                "Bathrooms",
+                "Roof",
+                "Heating & AC",
+                "Flooring",
+                "Paint & walls",
+                "Exterior",
+                "Windows"
+              ],
+              "o": [
+                "Updated",
+                "Good",
+                "Dated",
+                "Needs work"
+              ]
+            },
+            {
+              "k": "updates",
+              "l": "Updates you've made",
+              "hint": "What and roughly when",
+              "t": "textarea"
+            },
+            {
+              "k": "issues",
+              "l": "Anything that needs fixing?",
+              "hint": "Leaks, cracks, old systems, anything an inspector would find",
+              "t": "textarea"
+            }
+          ]
+        },
+        {
+          "title": "Your plans",
+          "fields": [
+            {
+              "k": "timeline",
+              "l": "When would you like to sell?",
+              "t": "select",
+              "o": [
+                "As soon as possible",
+                "Within 3 months",
+                "3–6 months",
+                "6–12 months",
+                "Just exploring"
+              ],
+              "req": 1
+            },
+            {
+              "k": "reason",
+              "l": "What's prompting the sale?",
+              "t": "select",
+              "o": [
+                "Upsizing",
+                "Downsizing",
+                "Relocating",
+                "Life change",
+                "Investment property",
+                "Inherited home",
+                "Financial reasons",
+                "Other"
+              ]
+            },
+            {
+              "k": "occupancy",
+              "l": "Who lives there now?",
+              "t": "select",
+              "o": [
+                "I live there",
+                "Tenant-occupied",
+                "Vacant",
+                "Short-term rental"
+              ],
+              "req": 1
+            },
+            {
+              "k": "ownerValue",
+              "l": "What do you think it's worth?",
+              "hint": "Your best guess. It helps your agent calibrate.",
+              "t": "money"
+            },
+            {
+              "k": "payoff",
+              "l": "Approximate mortgage balance",
+              "hint": "Optional, and only used to estimate what you walk away with. Never shared with buyers.",
+              "t": "money"
+            },
+            {
+              "k": "after",
+              "l": "After you sell, you'll",
+              "t": "select",
+              "o": [
+                "Buy another home",
+                "Rent",
+                "Already have the next place",
+                "Undecided"
+              ]
+            },
+            {
+              "k": "notes",
+              "l": "Anything else about the property?",
+              "t": "textarea"
+            }
+          ]
+        }
+      ]
+    },
+    "buy": {
+      "label": "Buy a home",
+      "sub": "Search, financing, offer to closing",
+      "stages": [
+        [
+          "Buyer profile",
+          "What you're looking for and your budget"
+        ],
+        [
+          "Financing",
+          "Pre-approval and down-payment assistance"
+        ],
+        [
+          "Buyer agreement",
+          "Signed with your agent before touring — required nationwide since August 2024"
+        ],
+        [
+          "Touring",
+          "Saved homes and showings"
+        ],
+        [
+          "Offer",
+          "Write, negotiate, go under contract"
+        ],
+        [
+          "Under contract",
+          "Inspection, appraisal, loan"
+        ],
+        [
+          "Closing",
+          "Final walkthrough and settlement"
+        ],
+        [
+          "Keys",
+          "The home is yours"
+        ]
+      ],
+      "folders": [
+        [
+          "Buyer agreement",
+          "Your written agreement with your agent, including how they are paid.",
+          "agent"
+        ],
+        [
+          "Pre-approval letter",
+          "From your loan officer. Needed with every offer.",
+          "both"
+        ],
+        [
+          "Down-payment assistance",
+          "Program paperwork and eligibility.",
+          "both"
+        ],
+        [
+          "Buyer agreement",
+          "Between you and your agent.",
+          "agent"
+        ],
+        [
+          "Income and assets",
+          "Pay stubs, W-2s, bank statements for your lender.",
+          "you"
+        ],
+        [
+          "ID",
+          "Driver's license or passport.",
+          "you"
+        ],
+        [
+          "Offers and contracts",
+          "Every offer written on your behalf.",
+          "agent"
+        ],
+        [
+          "Inspection and appraisal",
+          "Reports once you're under contract.",
+          "agent"
+        ],
+        [
+          "Other",
+          "Anything else for this purchase.",
+          "both"
+        ]
+      ],
+      "tasks": [
+        "Talk to a loan officer about pre-approval",
+        "Add your ID",
+        "Save 3 homes you like so your agent sees your taste",
+        "Book your buyer consultation"
+      ],
+      "steps": [
+        {
+          "title": "Where are you looking?",
+          "fields": [
+            {
+              "k": "areas",
+              "l": "Cities, counties, or ZIP codes",
+              "hint": "List everything you'd consider",
+              "t": "textarea",
+              "req": 1
+            },
+            {
+              "k": "timeline",
+              "l": "When do you want to be in?",
+              "t": "select",
+              "o": [
+                "Less than 3 months",
+                "3–6 months",
+                "6–9 months",
+                "9–12 months",
+                "12–24 months",
+                "Not sure"
+              ],
+              "req": 1
+            },
+            {
+              "k": "firstTime",
+              "l": "Is this your first home purchase?",
+              "t": "select",
+              "o": [
+                "Yes",
+                "No"
+              ],
+              "req": 1
+            },
+            {
+              "k": "current",
+              "l": "Where are you living now?",
+              "t": "select",
+              "o": [
+                "Renting",
+                "With family",
+                "I own it",
+                "Military housing",
+                "Other"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "What are you looking for?",
+          "fields": [
+            {
+              "k": "propTypes",
+              "l": "Property types",
+              "t": "multi",
+              "o": [
+                "Single-family",
+                "Townhouse",
+                "Condo",
+                "Multi-family",
+                "Manufactured",
+                "Land"
+              ],
+              "req": 1
+            },
+            {
+              "k": "beds",
+              "l": "Bedrooms",
+              "t": "seg",
+              "o": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5+"
+              ],
+              "req": 1
+            },
+            {
+              "k": "baths",
+              "l": "Bathrooms",
+              "t": "seg",
+              "o": [
+                "1",
+                "1.5",
+                "2",
+                "3",
+                "4+"
+              ],
+              "req": 1
+            },
+            {
+              "k": "mustHaves",
+              "l": "Must-haves",
+              "hint": "Garage, yard, schools, single level, acreage, anything",
+              "t": "textarea"
+            }
+          ]
+        },
+        {
+          "title": "Your budget",
+          "note": "Ranges are fine. Nothing here is a commitment.",
+          "fields": [
+            {
+              "k": "price",
+              "l": "Target purchase price",
+              "t": "money"
+            },
+            {
+              "k": "payment",
+              "l": "Comfortable monthly payment",
+              "t": "money"
+            },
+            {
+              "k": "down",
+              "l": "Cash available for down payment and closing",
+              "t": "money"
+            },
+            {
+              "k": "credit",
+              "l": "Credit range",
+              "hint": "A rough band is enough — no credit pull, no score needed. It decides which loan programs and assistance you qualify for.",
+              "t": "select",
+              "o": [
+                "Excellent: 800+",
+                "Very good: 725–799",
+                "Good: 675–724",
+                "Average: 600–674",
+                "Below average: 550–599",
+                "Poor: under 550",
+                "Not sure"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Financing",
+          "fields": [
+            {
+              "k": "preapproved",
+              "l": "Do you have a pre-approval?",
+              "t": "seg",
+              "o": [
+                "Yes",
+                "No",
+                "In progress"
+              ],
+              "req": 1
+            },
+            {
+              "k": "preapprovalAmt",
+              "l": "Pre-approval amount",
+              "t": "money",
+              "showIf": [
+                "preapproved",
+                "Yes"
+              ]
+            },
+            {
+              "k": "lender",
+              "l": "Loan officer and lender",
+              "hint": "Leave blank and we'll introduce you to one",
+              "t": "text"
+            },
+            {
+              "k": "loanType",
+              "l": "Loan type you expect to use",
+              "t": "multi",
+              "o": [
+                "Conventional",
+                "FHA",
+                "VA",
+                "USDA",
+                "Cash",
+                "Not sure"
+              ]
+            },
+            {
+              "k": "dpa",
+              "l": "Interested in down-payment assistance?",
+              "t": "seg",
+              "o": [
+                "Yes",
+                "No",
+                "Tell me more"
+              ],
+              "req": 1
+            },
+            {
+              "k": "situation",
+              "l": "Your situation and ideal outcome",
+              "hint": "In your own words. This is the part your agent reads first.",
+              "t": "textarea"
+            }
+          ]
+        }
+      ]
+    },
+    "rent": {
+      "label": "Rent a home",
+      "sub": "Find and get approved for a rental",
+      "stages": [
+        [
+          "Renter profile",
+          "What you need and what you can spend"
+        ],
+        [
+          "Screening prep",
+          "Get your documents ready before you apply"
+        ],
+        [
+          "Matching",
+          "Your agent sends homes that fit"
+        ],
+        [
+          "Tours",
+          "See the ones you like"
+        ],
+        [
+          "Application",
+          "Apply with a complete package"
+        ],
+        [
+          "Approved",
+          "Lease signed and deposit paid"
+        ],
+        [
+          "Move-in",
+          "Keys and walkthrough"
+        ]
+      ],
+      "folders": [
+        [
+          "ID",
+          "Driver's license or passport for each adult.",
+          "you"
+        ],
+        [
+          "Proof of income",
+          "Recent pay stubs, offer letter, or benefit award letter.",
+          "you"
+        ],
+        [
+          "Bank statements",
+          "Two recent months, if the landlord asks.",
+          "you"
+        ],
+        [
+          "Rental history",
+          "Past landlord contacts and payment records.",
+          "you"
+        ],
+        [
+          "Voucher paperwork",
+          "Housing authority forms, if you have a voucher.",
+          "you"
+        ],
+        [
+          "Applications",
+          "Applications submitted for you.",
+          "agent"
+        ],
+        [
+          "Lease",
+          "Your signed lease and addenda.",
+          "agent"
+        ],
+        [
+          "Other",
+          "Anything else for this search.",
+          "both"
+        ]
+      ],
+      "tasks": [
+        "Add your ID",
+        "Add recent proof of income",
+        "List your last two addresses and landlords",
+        "Tell us your earliest and latest move date"
+      ],
+      "steps": [
+        {
+          "title": "Where and when?",
+          "fields": [
+            {
+              "k": "areas",
+              "l": "Areas you'd live",
+              "hint": "Cities, neighborhoods, or ZIP codes",
+              "t": "textarea",
+              "req": 1
+            },
+            {
+              "k": "moveBy",
+              "l": "Move-in date",
+              "hint": "The date you need to be in by",
+              "t": "date",
+              "req": 1
+            },
+            {
+              "k": "flex",
+              "l": "How firm is that date?",
+              "t": "seg",
+              "o": [
+                "Firm",
+                "Within a few weeks",
+                "Flexible"
+              ]
+            },
+            {
+              "k": "leaseLen",
+              "l": "Lease length",
+              "t": "seg",
+              "o": [
+                "6 months",
+                "12 months",
+                "18+ months",
+                "Open"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "What do you need?",
+          "fields": [
+            {
+              "k": "propTypes",
+              "l": "Property types",
+              "t": "multi",
+              "o": [
+                "Apartment",
+                "Condo",
+                "Townhouse",
+                "Single-family",
+                "Basement unit",
+                "Room"
+              ],
+              "req": 1
+            },
+            {
+              "k": "beds",
+              "l": "Bedrooms",
+              "t": "seg",
+              "o": [
+                "Studio",
+                "1",
+                "2",
+                "3",
+                "4+"
+              ],
+              "req": 1
+            },
+            {
+              "k": "baths",
+              "l": "Bathrooms",
+              "t": "seg",
+              "o": [
+                "1",
+                "1.5",
+                "2",
+                "3+"
+              ]
+            },
+            {
+              "k": "pets",
+              "l": "Pets",
+              "t": "text",
+              "hint": "Type, size, and how many. Leave blank if none."
+            },
+            {
+              "k": "mustHaves",
+              "l": "Must-haves",
+              "hint": "Laundry, parking, first floor, near transit",
+              "t": "textarea"
+            }
+          ]
+        },
+        {
+          "title": "Your budget",
+          "fields": [
+            {
+              "k": "rent",
+              "l": "Monthly rent budget",
+              "t": "money",
+              "req": 1
+            },
+            {
+              "k": "deposit",
+              "l": "Cash available for deposit and first month",
+              "t": "money"
+            },
+            {
+              "k": "payment",
+              "l": "How will rent be paid?",
+              "t": "seg",
+              "o": [
+                "Income",
+                "Housing voucher",
+                "Both"
+              ],
+              "req": 1
+            },
+            {
+              "k": "voucher",
+              "l": "Voucher details",
+              "hint": "Which housing authority and bedroom size approved",
+              "t": "text",
+              "showIf": [
+                "payment",
+                "Housing voucher"
+              ]
+            },
+            {
+              "k": "income",
+              "l": "Household monthly income",
+              "hint": "Before taxes, everyone contributing. Most landlords look for 2.5–3x the rent you pay yourself.",
+              "t": "money"
+            },
+            {
+              "k": "employment",
+              "l": "Employment",
+              "t": "select",
+              "o": [
+                "Full-time",
+                "Part-time",
+                "Self-employed",
+                "Retired",
+                "Student",
+                "Between jobs",
+                "Other"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Anything that might complicate approval?",
+          "note": "Tell us now and we'll build the application around it. This goes to your agent, not to landlords.",
+          "fields": [
+            {
+              "k": "credit",
+              "l": "Credit range",
+              "t": "select",
+              "o": [
+                "Excellent: 800+",
+                "Very good: 725–799",
+                "Good: 675–724",
+                "Average: 600–674",
+                "Below average: 550–599",
+                "Poor: under 550",
+                "Not sure"
+              ]
+            },
+            {
+              "k": "history",
+              "l": "Past evictions, judgments, or broken leases?",
+              "t": "seg",
+              "o": [
+                "No",
+                "Yes",
+                "Not sure"
+              ],
+              "req": 1
+            },
+            {
+              "k": "historyNotes",
+              "l": "Tell us what happened",
+              "hint": "Context helps. Many landlords will work with a clear explanation.",
+              "t": "textarea",
+              "showIf": [
+                "history",
+                "Yes"
+              ]
+            },
+            {
+              "k": "cosigner",
+              "l": "Can someone co-sign or guarantee?",
+              "t": "seg",
+              "o": [
+                "Yes",
+                "No",
+                "Maybe"
+              ]
+            },
+            {
+              "k": "situation",
+              "l": "Your situation and ideal outcome",
+              "t": "textarea"
+            }
+          ]
+        }
+      ]
+    },
+    "listing": {
+      "label": "List a rental",
+      "sub": "For owners and investors",
+      "stages": [
+        [
+          "Property profile",
+          "Details on the unit you're renting out"
+        ],
+        [
+          "Rent analysis",
+          "What it should rent for, from your agent"
+        ],
+        [
+          "Listing agreement",
+          "Terms and scope of service"
+        ],
+        [
+          "Marketing",
+          "Photos, listing, and showings"
+        ],
+        [
+          "Applications",
+          "Screening and qualifying tenants"
+        ],
+        [
+          "Lease signed",
+          "Executed lease and deposit collected"
+        ],
+        [
+          "Occupied",
+          "Tenant in place"
+        ]
+      ],
+      "folders": [
+        [
+          "Rent analysis",
+          "Comparable rents and your recommended price.",
+          "agent"
+        ],
+        [
+          "Listing agreement",
+          "Terms between you and REC.",
+          "agent"
+        ],
+        [
+          "Property documents",
+          "Deed, insurance, HOA rules, warranties.",
+          "you"
+        ],
+        [
+          "Licenses and inspections",
+          "Rental license and any required inspections.",
+          "both"
+        ],
+        [
+          "Photos",
+          "Listing photos and unit condition.",
+          "both"
+        ],
+        [
+          "Applications",
+          "Screening reports for applicants.",
+          "agent"
+        ],
+        [
+          "Lease",
+          "Executed lease and addenda.",
+          "agent"
+        ],
+        [
+          "Other",
+          "Anything else for this property.",
+          "both"
+        ]
+      ],
+      "tasks": [
+        "Add photos of every room",
+        "Upload your rental license, if your county requires one",
+        "Confirm what's included in rent",
+        "Decide on pets and smoking policy"
+      ],
+      "steps": [
+        {
+          "title": "Which property are you renting out?",
+          "fields": [
+            {
+              "k": "street",
+              "l": "Street address",
+              "t": "text",
+              "req": 1
+            },
+            {
+              "k": "unit",
+              "l": "Unit",
+              "hint": "Optional",
+              "t": "text"
+            },
+            {
+              "k": "city",
+              "l": "City",
+              "t": "text",
+              "req": 1,
+              "half": 1
+            },
+            {
+              "k": "state",
+              "l": "State",
+              "t": "state",
+              "req": 1,
+              "half": 1
+            },
+            {
+              "k": "zip",
+              "l": "ZIP",
+              "t": "zip",
+              "req": 1,
+              "half": 1
+            }
+          ]
+        },
+        {
+          "title": "The unit",
+          "fields": [
+            {
+              "k": "style",
+              "l": "Property type",
+              "t": "select",
+              "o": [
+                "Single-family",
+                "Townhouse",
+                "Condo",
+                "Apartment",
+                "Basement unit",
+                "Multi-family",
+                "Room"
+              ],
+              "req": 1
+            },
+            {
+              "k": "beds",
+              "l": "Bedrooms",
+              "t": "number",
+              "half": 1
+            },
+            {
+              "k": "baths",
+              "l": "Bathrooms",
+              "t": "number",
+              "step": ".5",
+              "half": 1
+            },
+            {
+              "k": "sqft",
+              "l": "Square feet",
+              "t": "number",
+              "half": 1
+            },
+            {
+              "k": "year",
+              "l": "Year built",
+              "t": "number",
+              "half": 1
+            },
+            {
+              "k": "condition",
+              "l": "Condition",
+              "t": "seg",
+              "o": [
+                "Renovated",
+                "Good",
+                "Dated",
+                "Needs work"
+              ],
+              "req": 1
+            },
+            {
+              "k": "included",
+              "l": "What's included in rent?",
+              "t": "multi",
+              "o": [
+                "Water",
+                "Gas",
+                "Electric",
+                "Trash",
+                "Lawn care",
+                "Parking",
+                "Internet",
+                "Furnished"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Terms",
+          "fields": [
+            {
+              "k": "targetRent",
+              "l": "Target monthly rent",
+              "hint": "Your number. Your agent will send a rent analysis.",
+              "t": "money"
+            },
+            {
+              "k": "available",
+              "l": "Date available",
+              "t": "date",
+              "req": 1
+            },
+            {
+              "k": "occupied",
+              "l": "Currently rented?",
+              "t": "seg",
+              "o": [
+                "No",
+                "Yes, tenant leaving",
+                "Yes, staying"
+              ],
+              "req": 1
+            },
+            {
+              "k": "pets",
+              "l": "Pet policy",
+              "t": "seg",
+              "o": [
+                "No pets",
+                "Cats only",
+                "Case by case",
+                "Pets welcome"
+              ]
+            },
+            {
+              "k": "vouchers",
+              "l": "Accept housing vouchers?",
+              "t": "seg",
+              "o": [
+                "Yes",
+                "No",
+                "Tell me more"
+              ],
+              "hint": "In Maryland, DC, Virginia and many counties, refusing a voucher is illegal source-of-income discrimination. Your agent will walk you through it."
+            }
+          ]
+        },
+        {
+          "title": "How much help do you want?",
+          "fields": [
+            {
+              "k": "service",
+              "l": "Level of service",
+              "t": "select",
+              "o": [
+                "List and find a tenant",
+                "List, screen, and place a tenant",
+                "Full management"
+              ],
+              "req": 1
+            },
+            {
+              "k": "screening",
+              "l": "Screening priorities",
+              "hint": "Credit floor, income multiple, pets. Your agent reviews these against fair housing law before anything is advertised.",
+              "t": "textarea"
+            },
+            {
+              "k": "notes",
+              "l": "Anything else about the property?",
+              "t": "textarea"
+            }
+          ]
+        }
+      ]
+    },
+    "finance": {
+      "label": "Get financing",
+      "sub": "Loan officer, programs, approval",
+      "stages": [
+        [
+          "Financing profile",
+          "Your goal and starting point"
+        ],
+        [
+          "Loan officer",
+          "Matched and introduced"
+        ],
+        [
+          "Documents",
+          "Income, assets, and ID collected"
+        ],
+        [
+          "Pre-approval",
+          "Your letter in hand"
+        ],
+        [
+          "Program review",
+          "Down-payment assistance and loan options"
+        ],
+        [
+          "In process",
+          "Underwriting and conditions"
+        ],
+        [
+          "Closed",
+          "Loan funded"
+        ]
+      ],
+      "folders": [
+        [
+          "Pre-approval letter",
+          "From your loan officer.",
+          "both"
+        ],
+        [
+          "Income",
+          "Pay stubs, W-2s, tax returns.",
+          "you"
+        ],
+        [
+          "Assets",
+          "Bank and retirement statements.",
+          "you"
+        ],
+        [
+          "ID",
+          "Driver's license or passport.",
+          "you"
+        ],
+        [
+          "Program paperwork",
+          "Down-payment assistance and grant applications.",
+          "both"
+        ],
+        [
+          "Loan disclosures",
+          "Estimates and disclosures from your lender.",
+          "both"
+        ],
+        [
+          "Other",
+          "Anything else for this file.",
+          "both"
+        ]
+      ],
+      "tasks": [
+        "Add your ID",
+        "Add your two most recent pay stubs",
+        "Add two months of bank statements",
+        "Book a call with your loan officer"
+      ],
+      "steps": [
+        {
+          "title": "What do you need financing for?",
+          "fields": [
+            {
+              "k": "purpose",
+              "l": "Purpose",
+              "t": "select",
+              "o": [
+                "Buying a home",
+                "Refinance",
+                "Cash-out refinance",
+                "Home equity line",
+                "Investment property",
+                "Construction or renovation",
+                "Not sure"
+              ],
+              "req": 1
+            },
+            {
+              "k": "timeline",
+              "l": "Timeline",
+              "t": "select",
+              "o": [
+                "Less than 3 months",
+                "3–6 months",
+                "6–12 months",
+                "12+ months",
+                "Not sure"
+              ],
+              "req": 1
+            },
+            {
+              "k": "firstTime",
+              "l": "First-time buyer?",
+              "t": "seg",
+              "o": [
+                "Yes",
+                "No"
+              ],
+              "req": 1
+            }
+          ]
+        },
+        {
+          "title": "The property",
+          "note": "Skip what doesn't apply yet.",
+          "fields": [
+            {
+              "k": "street",
+              "l": "Property address",
+              "hint": "Leave blank if you haven't found it",
+              "t": "text"
+            },
+            {
+              "k": "city",
+              "l": "City",
+              "t": "text",
+              "half": 1
+            },
+            {
+              "k": "state",
+              "l": "State",
+              "t": "state",
+              "half": 1
+            },
+            {
+              "k": "zip",
+              "l": "ZIP",
+              "t": "zip",
+              "half": 1
+            },
+            {
+              "k": "price",
+              "l": "Purchase price or home value",
+              "t": "money"
+            },
+            {
+              "k": "balance",
+              "l": "Current mortgage balance",
+              "hint": "Refinances only",
+              "t": "money"
+            }
+          ]
+        },
+        {
+          "title": "Your starting point",
+          "note": "Estimates are fine. Nothing here is an application.",
+          "fields": [
+            {
+              "k": "income",
+              "l": "Household monthly income before taxes",
+              "t": "money"
+            },
+            {
+              "k": "employment",
+              "l": "Employment",
+              "t": "select",
+              "o": [
+                "W-2 full-time",
+                "W-2 part-time",
+                "Self-employed",
+                "1099 contractor",
+                "Retired",
+                "Other"
+              ]
+            },
+            {
+              "k": "down",
+              "l": "Cash available",
+              "t": "money"
+            },
+            {
+              "k": "credit",
+              "l": "Credit range",
+              "t": "select",
+              "o": [
+                "Excellent: 800+",
+                "Very good: 725–799",
+                "Good: 675–724",
+                "Average: 600–674",
+                "Below average: 550–599",
+                "Poor: under 550",
+                "Not sure"
+              ]
+            },
+            {
+              "k": "debts",
+              "l": "Monthly debt payments",
+              "hint": "Car, student loans, credit card minimums",
+              "t": "money"
+            }
+          ]
+        },
+        {
+          "title": "Programs and help",
+          "fields": [
+            {
+              "k": "dpa",
+              "l": "Interested in down-payment assistance?",
+              "t": "seg",
+              "o": [
+                "Yes",
+                "No",
+                "Tell me more"
+              ],
+              "req": 1
+            },
+            {
+              "k": "veteran",
+              "l": "Military service in your household?",
+              "hint": "VA loans often mean zero down.",
+              "t": "seg",
+              "o": [
+                "Yes",
+                "No"
+              ]
+            },
+            {
+              "k": "lender",
+              "l": "Already working with a lender?",
+              "t": "text",
+              "hint": "Name and company, or leave blank"
+            },
+            {
+              "k": "questions",
+              "l": "What do you want answered first?",
+              "t": "textarea"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "states": [
+    "AL",
+    "AK",
+    "AZ",
+    "AR",
+    "CA",
+    "CO",
+    "CT",
+    "DE",
+    "DC",
+    "FL",
+    "GA",
+    "HI",
+    "ID",
+    "IL",
+    "IN",
+    "IA",
+    "KS",
+    "KY",
+    "LA",
+    "ME",
+    "MD",
+    "MA",
+    "MI",
+    "MN",
+    "MS",
+    "MO",
+    "MT",
+    "NE",
+    "NV",
+    "NH",
+    "NJ",
+    "NM",
+    "NY",
+    "NC",
+    "ND",
+    "OH",
+    "OK",
+    "OR",
+    "PA",
+    "PR",
+    "RI",
+    "SC",
+    "SD",
+    "TN",
+    "TX",
+    "UT",
+    "VT",
+    "VA",
+    "WA",
+    "WV",
+    "WI",
+    "WY"
+  ]
+}

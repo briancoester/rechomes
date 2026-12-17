@@ -1,0 +1,164 @@
+import { Fragment } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireStaff } from "@/lib/auth";
+import { supabaseServer } from "@/lib/supabase/server";
+import { JOURNEYS, journey, fileTitle, money, hasValue } from "@/lib/framework";
+import AdminFilePanel from "@/components/AdminFilePanel";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminFile({ params }: { params: { id: string } }) {
+  await requireStaff();
+  const supabase = supabaseServer();
+
+  const [file, messages, notes, appts, docs, tasks, report, assignment, pros, events] = await Promise.all([
+    supabase.from("files").select("*, profiles:owner_id (first_name, last_name, email, phone, sms_consent)")
+      .eq("id", params.id).single(),
+    supabase.from("messages").select("id, author_kind, body, created_at")
+      .eq("file_id", params.id).order("created_at"),
+    supabase.from("notes").select("id, body, created_at, profiles:author_id (first_name)")
+      .eq("file_id", params.id).order("created_at", { ascending: false }),
+    supabase.from("appointments").select("id, title, kind, starts_at, location, status, client_confirmed_at")
+      .eq("file_id", params.id).order("starts_at", { ascending: false }),
+    supabase.from("documents").select("id, folder, name, created_at")
+      .eq("file_id", params.id).is("deleted_at", null),
+    supabase.from("tasks").select("id, label, completed_at").eq("file_id", params.id).order("created_at"),
+    supabase.from("reports").select("low_value, high_value, narrative, delivered_at")
+      .eq("file_id", params.id).not("delivered_at", "is", null)
+      .order("delivered_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone)")
+      .eq("file_id", params.id).is("released_at", null),
+    supabase.from("profiles").select("id, first_name, last_name, role")
+      .in("role", ["agent", "loan_officer", "staff", "admin"]).order("first_name"),
+    supabase.from("events").select("type, payload, created_at, actor_kind")
+      .eq("file_id", params.id).order("created_at", { ascending: false }).limit(25),
+  ]);
+
+  if (file.error || !file.data) notFound();
+  const f: any = file.data;
+  const J = JOURNEYS[f.journey] ?? journey(f.journey);
+  const owner: any = f.profiles;
+  const d = f.data ?? {};
+
+  const facts = J.steps.flatMap((s) =>
+    s.fields.filter((fl) => hasValue(d[fl.k])).map((fl) => {
+      const v = d[fl.k];
+      const display = Array.isArray(v) ? v.join(", ")
+        : v && typeof v === "object" ? Object.entries(v).map(([k, val]) => `${k}: ${val}`).join(" · ")
+        : fl.t === "money" ? money(v) || String(v) : String(v);
+      return { label: fl.l.replace(/\?$/, ""), display };
+    })
+  );
+
+  return (
+    <div className="stack">
+      <Link className="linkbtn" href="/admin" style={{ paddingLeft: 0 }}>← All files</Link>
+
+      <div className="card">
+        <span className="n muted small">{f.file_number} · {J.label}</span>
+        <h1 style={{ marginTop: 4 }}>{owner?.first_name} {owner?.last_name ?? ""}</h1>
+        <p className="muted" style={{ margin: "4px 0 0" }}>
+          {owner?.email}{owner?.phone ? ` · ${owner.phone}` : ""}
+          {owner?.sms_consent ? " · texts OK" : " · no text consent"}
+        </p>
+        <p className="muted small">
+          {fileTitle(f)} · {J.stages[Math.min(f.stage_index, J.stages.length - 1)][0]} ·
+          profile {Math.round(f.steps_done / J.steps.length * 100)}% ·
+          {(docs.data ?? []).length} document{(docs.data ?? []).length === 1 ? "" : "s"}
+        </p>
+        <p className="muted small">
+          {(assignment.data ?? []).length
+            ? (assignment.data ?? []).map((a: any) =>
+                `${a.profiles?.first_name} ${a.profiles?.last_name ?? ""} (${a.role.replace("_", " ")})`).join(" · ")
+            : "Nobody assigned yet"}
+        </p>
+        {report.data && (
+          <p className="small" style={{ marginTop: 8 }}>
+            Report published: {money(report.data.low_value)} / {money(report.data.high_value)}
+          </p>
+        )}
+      </div>
+
+      <AdminFilePanel
+        fileId={f.id}
+        journeyKey={f.journey}
+        stages={J.stages}
+        stageIndex={f.stage_index}
+        pros={(pros.data ?? []) as any}
+        appts={(appts.data ?? []) as any}
+        notes={(notes.data ?? []) as any}
+      />
+
+      <div className="card">
+        <h2>Their thread</h2>
+        <div className="thread">
+          {(messages.data ?? []).map((m: any) => (
+            <div key={m.id} className={`msg ${m.author_kind}`}>
+              <span className="who">
+                {m.author_kind === "client" ? owner?.first_name
+                  : m.author_kind === "ai" ? "REC assistant"
+                  : m.author_kind === "professional" ? "Team" : "System"}
+                {" · "}
+                {new Date(m.created_at).toLocaleString(undefined, {
+                  month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+              </span>
+              {m.body}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Documents</h2>
+        {(docs.data ?? []).length === 0
+          ? <p className="muted">Nothing uploaded yet.</p>
+          : <ul className="files">
+              {(docs.data ?? []).map((x: any) => (
+                <li key={x.id}>
+                  <span style={{ flex: 1 }}>{x.name}</span>
+                  <span className="muted small">{x.folder}</span>
+                </li>
+              ))}
+            </ul>}
+        <p className="disclaim">
+          Open documents from the client&apos;s own file view, where every download is a signed, expiring link.
+        </p>
+      </div>
+
+      <details className="card">
+        <summary style={{ cursor: "pointer", fontWeight: 600 }}>Intake answers</summary>
+        <dl className="kv">
+          {facts.map((x) => <Fragment key={x.label}><dt>{x.label}</dt><dd>{x.display}</dd></Fragment>)}
+        </dl>
+      </details>
+
+      <details className="card">
+        <summary style={{ cursor: "pointer", fontWeight: 600 }}>Activity</summary>
+        <ul className="tasks" style={{ marginTop: 8 }}>
+          {(events.data ?? []).map((e: any, i: number) => (
+            <li key={i}>
+              <label>
+                <span className="muted small">
+                  {new Date(e.created_at).toLocaleString(undefined, {
+                    month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  {" · "}{e.actor_kind}
+                </span>
+                <br />{e.type}
+              </label>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <div className="card">
+        <h2>Tasks</h2>
+        <ul className="tasks">
+          {(tasks.data ?? []).map((t: any) => (
+            <li key={t.id} className={t.completed_at ? "checked" : ""}><label>{t.label}</label></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

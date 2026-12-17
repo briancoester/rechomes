@@ -1,0 +1,168 @@
+import { Fragment } from "react";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { supabaseServer } from "@/lib/supabase/server";
+import { journey, fileTitle, money, hasValue, JOURNEYS } from "@/lib/framework";
+import Thread from "@/components/Thread";
+import Documents from "@/components/Documents";
+import Appointments from "@/components/Appointments";
+import Tasks from "@/components/Tasks";
+
+export const dynamic = "force-dynamic";
+
+export default async function FilePage({ params }: { params: { id: string } }) {
+  const supabase = supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/");
+
+  // One round trip each, all RLS-filtered.
+  const [{ data: file }, { data: messages }, { data: docs }, { data: tasks }, { data: report }, { data: assignment }, { data: appts }] =
+    await Promise.all([
+      supabase.from("files").select("*").eq("id", params.id).single(),
+      supabase.from("messages").select("id, author_kind, body").eq("file_id", params.id).order("created_at"),
+      supabase.from("documents").select("id, folder, name, storage_path, created_at")
+        .eq("file_id", params.id).is("deleted_at", null).order("created_at"),
+      supabase.from("tasks").select("id, label, completed_at").eq("file_id", params.id).order("created_at"),
+      supabase.from("reports").select("low_value, high_value, narrative, delivered_at")
+        .eq("file_id", params.id).not("delivered_at", "is", null)
+        .order("delivered_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone, email)")
+        .eq("file_id", params.id).is("released_at", null).eq("is_primary", true).maybeSingle(),
+      supabase.from("appointments")
+        .select("id, title, kind, starts_at, ends_at, location, details, status, client_confirmed_at")
+        .eq("file_id", params.id).neq("status", "cancelled").order("starts_at"),
+    ]);
+
+  if (!file) notFound();
+
+  // Renders under the version this file was opened with, not whatever shipped since.
+  const J = JOURNEYS[file.journey] ?? journey(file.journey);
+  const d = file.data ?? {};
+  const stage = Math.min(file.stage_index, J.stages.length - 1);
+  const left = J.steps.length - file.steps_done;
+  const openTask = (tasks ?? []).find((t: any) => !t.completed_at);
+  const houseNumber = String(d.street ?? "").match(/^\s*(\d+[A-Za-z]?)/)?.[1];
+  const street = houseNumber ? String(d.street).replace(/^\s*\d+[A-Za-z]?\s*/, "") : d.street ?? "";
+  const pro: any = assignment?.profiles;
+
+  const unconfirmed = (appts ?? []).find(
+    (a: any) => !a.client_confirmed_at && a.status === "scheduled" && new Date(a.starts_at) >= new Date()
+  );
+
+  const nextStep = unconfirmed
+    ? { text: `Confirm your ${unconfirmed.title.toLowerCase()} on ` +
+              `${new Date(unconfirmed.starts_at).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`,
+        href: null, label: null }
+    : left > 0
+      ? { text: `Finish your profile — ${left} short screen${left > 1 ? "s" : ""} left. The more your agent knows, the better the first call goes.`,
+          href: `/start/${file.journey}?file=${file.id}`, label: "Continue" }
+      : !(docs ?? []).length
+      ? { text: "Add your first document. Files move faster when paperwork is in before it's asked for.", href: null, label: null }
+      : openTask
+      ? { text: openTask.label, href: null, label: null }
+      : { text: "You're up to date. Your team will post here with the next move.", href: null, label: null };
+
+  const facts = J.steps.flatMap((s) =>
+    s.fields.filter((f) => hasValue(d[f.k])).map((f) => {
+      const v = d[f.k];
+      const display = Array.isArray(v)
+        ? v.join(", ")
+        : v && typeof v === "object"
+        ? Object.entries(v).map(([k, val]) => `${k}: ${val}`).join(" · ")
+        : f.t === "money" ? money(v) || String(v) : String(v);
+      return { label: f.l.replace(/\?$/, ""), display };
+    })
+  );
+
+  return (
+    <div className="stack">
+      <Link className="linkbtn" href="/portal" style={{ paddingLeft: 0 }}>← All files</Link>
+
+      {d.street ? (
+        <>
+          <div className="plate" role="img" aria-label={String(d.street)}>
+            {houseNumber && <div className="num">{houseNumber}</div>}
+            <div className="street">{street}{d.unit ? `, ${d.unit}` : ""}</div>
+            <div className="city">{d.city}{d.state ? `, ${d.state}` : ""} {d.zip}</div>
+          </div>
+          <p className="muted small" style={{ marginTop: -4 }}>{file.file_number} · {J.label}</p>
+        </>
+      ) : (
+        <div className="card">
+          <span className="n muted small">{file.file_number}</span>
+          <h1 style={{ marginTop: 4 }}>{fileTitle(file)}</h1>
+          <p className="muted">{J.sub}</p>
+        </div>
+      )}
+
+      <div className="card" style={{ borderColor: "var(--harbor)", borderWidth: 2 }}>
+        <span className={`status ${nextStep.href ? "" : "done"}`}>Your next step</span>
+        <p style={{ marginTop: 8, fontSize: "1.05rem" }}>{nextStep.text}</p>
+        {nextStep.href && (
+          <Link className="btn" href={nextStep.href} style={{ marginTop: 12 }}>{nextStep.label}</Link>
+        )}
+      </div>
+
+      {report && (
+        <div className="card">
+          <span className="status done">
+            {file.journey === "listing" ? "Rent analysis ready" : "Value report ready"}
+          </span>
+          <div className="row" style={{ marginTop: 14 }}>
+            <div className="card"><b style={{ fontSize: "1.4rem" }}>{money(report.low_value)}</b>
+              <div className="muted small">{file.journey === "listing" ? "Conservative rent" : "As-is today"}</div></div>
+            <div className="card" style={{ borderColor: "var(--brass)" }}>
+              <b style={{ fontSize: "1.4rem" }}>{money(report.high_value)}</b>
+              <div className="muted small">{file.journey === "listing" ? "Target rent" : "After recommended repairs"}</div></div>
+          </div>
+          {report.narrative && <p className="small" style={{ marginTop: 12 }}>{report.narrative}</p>}
+          <p className="disclaim">
+            An agent&apos;s opinion of value based on comparable {file.journey === "listing" ? "rents" : "sales"}. Not a licensed appraisal.
+          </p>
+        </div>
+      )}
+
+      <div className="card"><Appointments appts={(appts ?? []) as any} /></div>
+
+      <div className="card"><Thread fileId={file.id} messages={messages ?? []} /></div>
+
+      <div className="card">
+        <h2>Where you are</h2>
+        <ol className="miles">
+          {J.stages.map(([title, desc], n) => (
+            <li key={title} className={n < stage ? "done" : n === stage ? "now" : ""}>
+              <div><b>{title}</b><span>{desc}</span></div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="card">
+        <Documents fileId={file.id} folders={J.folders} docs={docs ?? []} />
+      </div>
+
+      <div className="card"><Tasks tasks={(tasks ?? []) as any} /></div>
+
+      <div className="card">
+        <h2>Your {file.journey === "finance" ? "loan officer" : "agent"}</h2>
+        <p className="muted" style={{ marginTop: 6 }}>
+          {pro
+            ? `${pro.first_name} ${pro.last_name ?? ""} · ${pro.phone ?? ""} · ${pro.email ?? ""}`
+            : "Being assigned now. We'll reach out with the introduction, usually the same business day."}
+        </p>
+      </div>
+
+      <details className="card">
+        <summary style={{ cursor: "pointer", fontWeight: 600 }}>What you told us</summary>
+        <dl className="kv">
+          {facts.map((f) => (
+            <Fragment key={f.label}><dt>{f.label}</dt><dd>{f.display}</dd></Fragment>
+          ))}
+        </dl>
+        <Link className="btn ghost" href={`/start/${file.journey}?file=${file.id}`} style={{ marginTop: 14 }}>
+          Update these answers
+        </Link>
+      </details>
+    </div>
+  );
+}
