@@ -30,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {isStaffRole(me?.role) && (
               <span style={{ display: "flex", gap: 4 }}>
                 <Link className="linkbtn" href="/admin">Files</Link>
+                {me?.role === "admin" && <Link className="linkbtn" href="/admin/team">Team</Link>}
                 <Link className="linkbtn" href="/portal">My portal</Link>
               </span>
             )}

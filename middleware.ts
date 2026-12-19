@@ -26,8 +26,11 @@ export async function middleware(req: NextRequest) {
 
   if (PROTECTED.some((p) => req.nextUrl.pathname.startsWith(p)) && !user) {
     const url = req.nextUrl.clone();
-    url.pathname = "/";
-    url.searchParams.set("next", req.nextUrl.pathname);
+    // Team pages have their own front door; everything else goes to the client sign-in.
+    const staffArea = req.nextUrl.pathname.startsWith("/admin");
+    url.pathname = staffArea ? "/staff" : "/";
+    url.search = "";
+    if (!staffArea) url.searchParams.set("next", req.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
   return res;

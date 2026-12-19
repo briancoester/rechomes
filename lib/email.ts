@@ -71,3 +71,20 @@ ${args.url}
 Real Estate Connection`,
   };
 }
+
+export function staffInviteEmail(args: { firstName: string; fromName: string; role: string; url: string }) {
+  return {
+    subject: `${args.fromName} added you to the My.REC.Homes team`,
+    text:
+`${args.firstName},
+
+${args.fromName} added you to the Real Estate Connection team on My.REC.Homes as: ${args.role}.
+
+Sign in here with this email address:
+${args.url}
+
+You will get a 6-digit code by email each time you sign in — there is no password to create.
+
+Real Estate Connection`,
+  };
+}

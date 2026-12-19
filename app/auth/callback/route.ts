@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const token_hash = searchParams.get("token_hash");
   const type = searchParams.get("type");
   const next = searchParams.get("next");
-  const destination = new URL(origin + (next?.startsWith("/") && !next.startsWith("//") ? next : "/portal"));
+  const destination = new URL(origin + (next?.startsWith("/") && !next.startsWith("//") ? next : "/go"));
   const supabase = supabaseServer();
 
   if (code) {
