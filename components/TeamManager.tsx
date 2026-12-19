@@ -31,7 +31,7 @@ export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
     const res = await fetch("/api/admin/team", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f),
     });
-    const j = await res.json();
+    const j = await res.json().catch(() => ({ error: "The server isn't fully set up yet: the Supabase service key is missing in Netlify." }));
     setBusy(false);
     if (!res.ok) return setErr(j.error || "Something went wrong.");
     setDone({ name: f.firstName, email: f.email.trim().toLowerCase(), emailed: j.emailed });
@@ -44,7 +44,7 @@ export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
     const res = await fetch("/api/admin/team", {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...body }),
     });
-    const j = await res.json();
+    const j = await res.json().catch(() => ({ error: "The server isn't fully set up yet: the Supabase service key is missing in Netlify." }));
     if (!res.ok) return setErr(j.error || "Something went wrong.");
     router.refresh();
   }

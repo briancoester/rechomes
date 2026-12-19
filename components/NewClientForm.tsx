@@ -30,7 +30,7 @@ export default function NewClientForm() {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...f, journey: f.journey || null, prefill }),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({ error: "The server isn't fully set up yet (a required key is missing). Tell your admin to add the Supabase service key in Netlify." }));
     setBusy(false);
     if (!res.ok) return setErr(json.error ?? "Could not set that up.");
     setDone({ inviteUrl: json.inviteUrl, fileNumber: json.fileNumber, emailed: json.emailed });
