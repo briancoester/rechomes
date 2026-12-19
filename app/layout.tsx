@@ -27,11 +27,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link className="brand" href={isStaffRole(me?.role) ? "/admin" : "/portal"}>
               My.<span>REC</span>.Homes
             </Link>
-            {isStaffRole(me?.role) && (
-              <span style={{ display: "flex", gap: 4 }}>
-                <Link className="linkbtn" href="/admin">Files</Link>
-                {me?.role === "admin" && <Link className="linkbtn" href="/admin/team">Team</Link>}
-                <Link className="linkbtn" href="/portal">My portal</Link>
+            {me && (
+              <span style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                {isStaffRole(me.role) && (
+                  <>
+                    <Link className="linkbtn" href="/admin">Files</Link>
+                    {me.role === "admin" && <Link className="linkbtn" href="/admin/team">Team</Link>}
+                    <Link className="linkbtn" href="/portal">My portal</Link>
+                  </>
+                )}
+                <form action="/auth/signout" method="post" style={{ margin: 0 }}>
+                  <button className="linkbtn" type="submit">Sign out</button>
+                </form>
               </span>
             )}
           </header>
