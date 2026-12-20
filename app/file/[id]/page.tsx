@@ -1,4 +1,6 @@
 import { Fragment } from "react";
+import JumpNav from "@/components/JumpNav";
+import BackToTop from "@/components/BackToTop";
 import { displayPhone } from "@/lib/phone";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -111,6 +113,18 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         )}
       </div>
 
+      <JumpNav items={[
+        { id: "messages", label: "Messages" },
+        { id: "documents", label: "Documents" },
+        { id: "tasks", label: "To-do" },
+        { id: "progress", label: "Progress" },
+        { id: "appointments", label: "Appointments" },
+        ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
+        { id: "team", label: file.journey === "finance" ? "Loan officer" : "Your agent" },
+        { id: "answers", label: "What you told us" },
+      ]} />
+      <BackToTop />
+
       {file.status !== "lost" && (
         <details className="card" open={file.status === "dormant"}>
           <summary style={{ cursor: "pointer", fontWeight: 600 }}>{file.status === "dormant" ? "Your file is paused" : "Update where things stand"}</summary>
@@ -140,11 +154,11 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       )}
 
-      <div className="card"><Appointments appts={(appts ?? []) as any} /></div>
+      <div className="card" id="appointments" style={{ scrollMarginTop: 12 }}><Appointments appts={(appts ?? []) as any} /></div>
 
-      <div className="card"><Thread fileId={file.id} messages={messages ?? []} /></div>
+      <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={messages ?? []} /></div>
 
-      <div className="card">
+      <div className="card" id="progress" style={{ scrollMarginTop: 12 }}>
         <h2>Where you are</h2>
         <ol className="miles">
           {J.stages.map(([title, desc], n) => (
@@ -155,17 +169,17 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </ol>
       </div>
 
-      <div className="card">
+      <div className="card" id="documents" style={{ scrollMarginTop: 12 }}>
         <Documents fileId={file.id} folders={J.folders} docs={docs ?? []} />
       </div>
 
-      <div className="card"><Tasks tasks={(tasks ?? []) as any} /></div>
+      <div className="card" id="tasks" style={{ scrollMarginTop: 12 }}><Tasks tasks={(tasks ?? []) as any} /></div>
 
       {file.owner_id === user.id && (
         <div className="card"><ServiceRequests fileId={file.id} requests={(reqs ?? []) as Req[]} /></div>
       )}
 
-      <div className="card">
+      <div className="card" id="team" style={{ scrollMarginTop: 12 }}>
         <h2>Your {file.journey === "finance" ? "loan officer" : "agent"}</h2>
         <p className="muted" style={{ marginTop: 6 }}>
           {pro
@@ -174,7 +188,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </p>
       </div>
 
-      <details className="card">
+      <details className="card" id="answers" style={{ scrollMarginTop: 12 }}>
         <summary style={{ cursor: "pointer", fontWeight: 600 }}>What you told us</summary>
         <dl className="kv">
           {facts.map((f) => (
