@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
+import { notify } from "@/lib/notify";
 import { journey } from "@/lib/framework";
 
 /**
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
       });
       await logEvent({ fileId, profileId: user.id, actor: "professional", type: "stage.changed",
         payload: { from: file.stage_index, to: next, stage: J.stages[next][0] } });
+      await notify("stage_changed", fileId, { stage: J.stages[next][0] });
     }
     return NextResponse.json({ ok: true });
   }
@@ -48,6 +50,7 @@ export async function POST(req: Request) {
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 403 });
     await logEvent({ fileId, profileId: user.id, actor: "professional", type: "message.sent" });
+    await notify("team_message", fileId, { body: payload.body });
     return NextResponse.json({ ok: true });
   }
 

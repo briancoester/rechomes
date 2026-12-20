@@ -19,6 +19,7 @@ export default function Documents({
     if (!files.length) return;
     setMsg(`Uploading ${files.length} file${files.length > 1 ? "s" : ""}…`);
 
+    const saved: string[] = [];
     for (const f of files) {
       // Path starts with the file id — that is what the storage policy checks.
       const path = `${fileId}/${crypto.randomUUID()}-${f.name}`;
@@ -28,8 +29,14 @@ export default function Documents({
         file_id: fileId, folder, name: f.name, storage_path: path,
         content_type: f.type, size_bytes: f.size,
       });
+      saved.push(f.name);
       setMsg("");
     }
+    if (saved.length)
+      fetch("/api/documents/notify", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileId, names: saved }),
+      }).catch(() => {});
     if (input.current) input.current.value = "";
     router.refresh();
   }

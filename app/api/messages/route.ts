@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
+import { notify } from "@/lib/notify";
 import { journey, money } from "@/lib/framework";
 
 const PROMPT_VERSION = "assistant@1.0.0";
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
     .from("messages").insert({ file_id: fileId, author_id: user.id, author_kind: "client", body });
   if (insErr) return NextResponse.json({ error: insErr.message }, { status: 403 });
   await logEvent({ fileId, profileId: user.id, actor: "client", type: "message.sent" });
+  await notify("client_message", fileId, { body });
 
   const { data: file } = await supabase
     .from("files").select("file_number, journey, stage_index, data").eq("id", fileId).single();

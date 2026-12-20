@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
+import { notify } from "@/lib/notify";
 import { journey } from "@/lib/framework";
 
 /** Saves one intake screen onto an existing file. Steps never go backwards. */
@@ -27,5 +28,7 @@ export async function POST(req: Request) {
       payload: { step: stepsDone, of: journey(current.journey).steps.length },
     });
   }
+  const total = journey(current.journey).steps.length;
+  if (stepsDone >= total && (current.steps_done ?? 0) < total) await notify("intake_complete", fileId);
   return NextResponse.json({ fileId });
 }

@@ -1,10 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getMe, landingFor } from "@/lib/auth";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { notifyNewSignup } from "@/lib/notify";
 
 /** One door in: send each person to where they belong. Staff to /admin, clients to /portal. */
 export async function GET(req: NextRequest) {
   const me = await getMe();
   const origin = new URL(req.url).origin;
   if (!me) return NextResponse.redirect(`${origin}/`);
+
+  // First sign-in only: claim the welcome atomically so it can't be sent twice.
+  try {
+    const { data: claimed } = await supabaseAdmin().from("profiles")
+      .update({ welcomed_at: new Date().toISOString() })
+      .eq("id", me.id).is("welcomed_at", null).select("id");
+    if (claimed?.length && me.role === "client")
+      await notifyNewSignup({ id: me.id, email: me.email, first_name: me.first_name });
+  } catch (e) {
+    console.error("welcome step failed", e);
+  }
+
   return NextResponse.redirect(`${origin}${landingFor(me.role)}`);
 }

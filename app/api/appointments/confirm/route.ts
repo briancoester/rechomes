@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
+import { notify } from "@/lib/notify";
 
 /** The client confirms an appointment from their own file. */
 export async function POST(req: Request) {
@@ -21,5 +22,6 @@ export async function POST(req: Request) {
 
   await logEvent({ fileId: appt.file_id, profileId: user.id, actor: "client",
     type: "appointment.confirmed", payload: { title: appt.title } });
+  await notify("appointment_confirmed", appt.file_id, { title: appt.title });
   return NextResponse.json({ ok: true });
 }
