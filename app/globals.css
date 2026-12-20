@@ -128,7 +128,7 @@ select{font:inherit}
 .tile[aria-pressed="true"]{border-color:var(--harbor);box-shadow:0 0 0 3px rgba(11,99,184,.15);background:var(--harbor-soft)}
 .tile[aria-pressed="true"]::after{content:"✓";position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;
   background:var(--harbor);color:#fff;font-size:.8rem;font-weight:700;display:grid;place-items:center}
-.codebox{font-size:1.8rem;letter-spacing:.35em;text-align:center;font-weight:600;padding-left:.35em}
+.codebox{font-size:1.6rem;letter-spacing:.25em;text-align:center;font-weight:600;padding-left:.35em}
 input.bad,select.bad{border-color:#B33A3A}
 .err{color:#B33A3A}
 .fine{font-size:.82rem;color:var(--muted);margin-top:14px;line-height:1.5}

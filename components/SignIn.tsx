@@ -9,7 +9,10 @@ import { SMS_TEXT, SIGNUP_KEY, phoneDigits, phoneOk } from "@/lib/consent";
  * welcome step. A typed code cannot be "used up" by an email scanner and works from any device.
  * `staff` mode is the plain team sign-in: no goals, and it never creates accounts.
  */
+// Shortest code we will send. The real length is set in Supabase (6 to 10 digits), so typing never auto-submits
+// early: a code is sent when it is pasted or auto-filled, when it reaches NEXT_PUBLIC_OTP_LENGTH if that is set, or on the button.
 const OTP_LENGTH = 6;
+const OTP_EXACT = Number(process.env.NEXT_PUBLIC_OTP_LENGTH) || 0;
 const store = {
   get<T>(k: string): T | null { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } },
   set(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
@@ -178,7 +181,7 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
     const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
     if (error) {
       setErr((x) => ({ ...x, code: "That code is incorrect or has expired. Check it or send a new one." }));
-      setBusy(false); r.code.current?.select(); return;
+      setBusy(false); r.code.current?.focus(); return;
     }
     if (track === "new") store.del("rec_picked");
     window.location.href = track === "new" && !staff && goalsParam ? goUrl : safeNext;
@@ -192,13 +195,15 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
         <H ref={heading} tabIndex={-1}>Check your email</H>
         <p className="lead">We sent a sign-in code to <b>{email}</b>. Enter it below. You can also tap the link in the same email.</p>
         <form className="card" onSubmit={verify} noValidate>
-          <label className="f" htmlFor="code" style={{ marginTop: 0 }}>Sign-in code</label>
+          <label className="f" htmlFor="code" style={{ marginTop: 0 }}>Sign-in code <span className="hint">Type the whole code from your email, then tap the button.</span></label>
           <input
             id="code" ref={r.code} className="codebox" type="text" inputMode="numeric" pattern="[0-9]*"
-            autoComplete="one-time-code" maxLength={10} placeholder="••••••" autoFocus value={code}
+            autoComplete="one-time-code" maxLength={10} placeholder="Enter code" autoFocus value={code}
             onChange={(ev) => {
-              const v = ev.target.value.replace(/\D/g, ""); setCode(v);
-              if (v.length === OTP_LENGTH && !busy) verify(undefined, v);
+              const v = ev.target.value.replace(/\D/g, "");
+              const pasted = v.length - code.length > 1; // a paste or auto-fill adds many digits at once
+              setCode(v); setErr((x) => ({ ...x, code: "" }));
+              if (!busy && ((pasted && v.length >= OTP_LENGTH) || (OTP_EXACT && v.length === OTP_EXACT))) verify(undefined, v);
             }}
           />
           <p className="err" role="alert">{err.code}</p>
