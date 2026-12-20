@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "journeys": {
     "sell": {
       "label": "Sell a home",
@@ -130,6 +130,11 @@
           "note": "Best guesses are fine. Your agent confirms against public records.",
           "fields": [
             {
+              "k": "_type",
+              "l": "Type of home",
+              "t": "head"
+            },
+            {
               "k": "style",
               "l": "Property style",
               "t": "select",
@@ -145,41 +150,93 @@
               "req": 1
             },
             {
+              "k": "_size",
+              "l": "Size and layout",
+              "t": "head"
+            },
+            {
               "k": "beds",
               "l": "Bedrooms",
-              "t": "number",
+              "t": "select",
+              "o": [
+                "Studio",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6+"
+              ],
               "half": 1
             },
             {
               "k": "baths",
               "l": "Bathrooms",
-              "t": "number",
-              "step": ".5",
+              "t": "select",
+              "o": [
+                "1",
+                "1.5",
+                "2",
+                "2.5",
+                "3",
+                "3.5",
+                "4",
+                "5+"
+              ],
               "half": 1
             },
             {
               "k": "sqft",
-              "l": "Finished sq ft",
-              "t": "number",
+              "l": "Finished square feet",
+              "t": "select",
+              "o": [
+                "Under 500",
+                "500 – 1,000",
+                "1,000 – 1,500",
+                "1,500 – 2,000",
+                "2,000 – 3,000",
+                "3,000 – 4,500",
+                "4,500 – 6,000",
+                "6,000 – 8,000",
+                "8,000 – 10,000",
+                "10,000 – 15,000",
+                "15,000 – 25,000",
+                "25,000+",
+                "Not sure"
+              ],
               "half": 1
             },
             {
               "k": "year",
               "l": "Year built",
-              "t": "number",
+              "t": "select",
+              "o": [
+                "Before 1940",
+                "1940 – 1959",
+                "1960 – 1979",
+                "1980 – 1999",
+                "2000 – 2009",
+                "2010 – 2019",
+                "2020 or newer",
+                "Not sure"
+              ],
               "half": 1
+            },
+            {
+              "k": "_extras",
+              "l": "Basement, parking and fees",
+              "t": "head"
             },
             {
               "k": "basement",
               "l": "Basement",
-              "t": "select",
+              "t": "seg",
               "o": [
                 "None",
                 "Unfinished",
                 "Partly finished",
                 "Finished"
-              ],
-              "half": 1
+              ]
             },
             {
               "k": "parking",
@@ -197,9 +254,19 @@
             },
             {
               "k": "hoa",
-              "l": "HOA or condo fee",
-              "hint": "Monthly amount, or leave blank",
-              "t": "text"
+              "l": "HOA or condo fee, per month",
+              "t": "select",
+              "o": [
+                "None",
+                "Under $100",
+                "$100 – $250",
+                "$250 – $400",
+                "$400 – $600",
+                "$600 – $1,000",
+                "$1,000+",
+                "Not sure"
+              ],
+              "half": 1
             }
           ]
         },
@@ -211,6 +278,12 @@
               "k": "cond",
               "l": "Rate each area",
               "t": "grid",
+              "o": [
+                "Updated",
+                "Good",
+                "Dated",
+                "Needs work"
+              ],
               "rows": [
                 "Kitchen",
                 "Bathrooms",
@@ -220,31 +293,81 @@
                 "Paint & walls",
                 "Exterior",
                 "Windows"
-              ],
-              "o": [
-                "Updated",
-                "Good",
-                "Dated",
-                "Needs work"
               ]
             },
             {
-              "k": "updates",
+              "k": "_updates",
               "l": "Updates you've made",
-              "hint": "What and roughly when",
-              "t": "textarea"
+              "t": "head"
+            },
+            {
+              "k": "updates",
+              "l": "What have you updated?",
+              "t": "multi",
+              "o": [
+                "New roof",
+                "New heating and AC",
+                "Kitchen remodel",
+                "Bathroom remodel",
+                "New windows",
+                "New flooring",
+                "Fresh paint",
+                "Finished basement",
+                "Deck or patio",
+                "New appliances",
+                "None of these"
+              ]
+            },
+            {
+              "k": "updatesWhen",
+              "l": "How recent was the latest update?",
+              "t": "seg",
+              "o": [
+                "Under 2 years ago",
+                "2–5 years",
+                "5–10 years",
+                "10+ years"
+              ]
+            },
+            {
+              "k": "_issues",
+              "l": "Anything that needs fixing?",
+              "t": "head"
             },
             {
               "k": "issues",
-              "l": "Anything that needs fixing?",
-              "hint": "Leaks, cracks, old systems, anything an inspector would find",
-              "t": "textarea"
+              "l": "What would an inspector flag?",
+              "t": "multi",
+              "o": [
+                "Roof leaks or wear",
+                "Foundation cracks",
+                "Old heating or AC",
+                "Plumbing problems",
+                "Electrical problems",
+                "Water damage",
+                "Mold",
+                "Pests",
+                "Windows or doors",
+                "Siding or exterior",
+                "Nothing that I know of"
+              ]
+            },
+            {
+              "k": "issuesNotes",
+              "l": "Anything else we should know?",
+              "t": "textarea",
+              "hint": "Optional"
             }
           ]
         },
         {
           "title": "Your plans",
           "fields": [
+            {
+              "k": "_when",
+              "l": "Timing and reason",
+              "t": "head"
+            },
             {
               "k": "timeline",
               "l": "When would you like to sell?",
@@ -276,7 +399,7 @@
             {
               "k": "occupancy",
               "l": "Who lives there now?",
-              "t": "select",
+              "t": "seg",
               "o": [
                 "I live there",
                 "Tenant-occupied",
@@ -286,21 +409,68 @@
               "req": 1
             },
             {
+              "k": "_money",
+              "l": "Value and mortgage",
+              "t": "head"
+            },
+            {
               "k": "ownerValue",
               "l": "What do you think it's worth?",
-              "hint": "Your best guess. It helps your agent calibrate.",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $100,000",
+                "$100,000 – $150,000",
+                "$150,000 – $200,000",
+                "$200,000 – $250,000",
+                "$250,000 – $300,000",
+                "$300,000 – $350,000",
+                "$350,000 – $400,000",
+                "$400,000 – $450,000",
+                "$450,000 – $500,000",
+                "$500,000 – $600,000",
+                "$600,000 – $700,000",
+                "$700,000 – $800,000",
+                "$800,000 – $900,000",
+                "$900,000 – $1,000,000",
+                "$1,000,000 – $1,250,000",
+                "$1,250,000 – $1,500,000",
+                "$1,500,000 – $2,000,000",
+                "$2,000,000 – $3,000,000",
+                "$3,000,000+",
+                "Not sure"
+              ],
+              "hint": "Your best guess. It helps your agent calibrate."
             },
             {
               "k": "payoff",
               "l": "Approximate mortgage balance",
-              "hint": "Optional, and only used to estimate what you walk away with. Never shared with buyers.",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "No mortgage (paid off)",
+                "Under $50,000",
+                "$50,000 – $100,000",
+                "$100,000 – $150,000",
+                "$150,000 – $200,000",
+                "$200,000 – $300,000",
+                "$300,000 – $400,000",
+                "$400,000 – $500,000",
+                "$500,000 – $600,000",
+                "$600,000 – $800,000",
+                "$800,000 – $1,000,000",
+                "$1,000,000+",
+                "Not sure"
+              ],
+              "hint": "Optional. Only used to estimate what you walk away with. Never shared with buyers."
+            },
+            {
+              "k": "_next",
+              "l": "What's next for you",
+              "t": "head"
             },
             {
               "k": "after",
               "l": "After you sell, you'll",
-              "t": "select",
+              "t": "seg",
               "o": [
                 "Buy another home",
                 "Rent",
@@ -311,7 +481,8 @@
             {
               "k": "notes",
               "l": "Anything else about the property?",
-              "t": "textarea"
+              "t": "textarea",
+              "hint": "Optional"
             }
           ]
         }
@@ -412,11 +583,28 @@
           "title": "Where are you looking?",
           "fields": [
             {
+              "k": "_where",
+              "l": "Where",
+              "t": "head"
+            },
+            {
+              "k": "state",
+              "l": "State",
+              "t": "state",
+              "req": 1,
+              "half": 1
+            },
+            {
               "k": "areas",
               "l": "Cities, counties, or ZIP codes",
-              "hint": "List everything you'd consider",
               "t": "textarea",
+              "hint": "List everything you'd consider",
               "req": 1
+            },
+            {
+              "k": "_when",
+              "l": "Timing and situation",
+              "t": "head"
             },
             {
               "k": "timeline",
@@ -435,7 +623,7 @@
             {
               "k": "firstTime",
               "l": "Is this your first home purchase?",
-              "t": "select",
+              "t": "seg",
               "o": [
                 "Yes",
                 "No"
@@ -460,6 +648,11 @@
           "title": "What are you looking for?",
           "fields": [
             {
+              "k": "_type",
+              "l": "Type of home",
+              "t": "head"
+            },
+            {
               "k": "propTypes",
               "l": "Property types",
               "t": "multi",
@@ -474,36 +667,93 @@
               "req": 1
             },
             {
+              "k": "_size",
+              "l": "Size",
+              "t": "head"
+            },
+            {
               "k": "beds",
-              "l": "Bedrooms",
-              "t": "seg",
+              "l": "Bedrooms (at least)",
+              "t": "select",
               "o": [
                 "1",
                 "2",
                 "3",
                 "4",
-                "5+"
+                "5",
+                "6+"
               ],
-              "req": 1
+              "req": 1,
+              "half": 1
             },
             {
               "k": "baths",
-              "l": "Bathrooms",
-              "t": "seg",
+              "l": "Bathrooms (at least)",
+              "t": "select",
               "o": [
                 "1",
                 "1.5",
                 "2",
+                "2.5",
                 "3",
-                "4+"
+                "3.5",
+                "4",
+                "5+"
               ],
-              "req": 1
+              "req": 1,
+              "half": 1
+            },
+            {
+              "k": "sqft",
+              "l": "Square feet (at least)",
+              "t": "select",
+              "o": [
+                "Under 500",
+                "500 – 1,000",
+                "1,000 – 1,500",
+                "1,500 – 2,000",
+                "2,000 – 3,000",
+                "3,000 – 4,500",
+                "4,500 – 6,000",
+                "6,000 – 8,000",
+                "8,000 – 10,000",
+                "10,000 – 15,000",
+                "15,000 – 25,000",
+                "25,000+"
+              ],
+              "half": 1
+            },
+            {
+              "k": "_must",
+              "l": "Must-haves",
+              "t": "head"
             },
             {
               "k": "mustHaves",
-              "l": "Must-haves",
-              "hint": "Garage, yard, schools, single level, acreage, anything",
-              "t": "textarea"
+              "l": "What matters most?",
+              "t": "multi",
+              "o": [
+                "Garage",
+                "Yard",
+                "Single level",
+                "Finished basement",
+                "Updated kitchen",
+                "Good schools",
+                "Near transit",
+                "Low HOA",
+                "Pool",
+                "Acreage",
+                "Move-in ready",
+                "Fixer-upper is fine",
+                "Home office space",
+                "Pet friendly"
+              ]
+            },
+            {
+              "k": "mustHavesNotes",
+              "l": "Anything else?",
+              "t": "textarea",
+              "hint": "Optional"
             }
           ]
         },
@@ -512,24 +762,80 @@
           "note": "Ranges are fine. Nothing here is a commitment.",
           "fields": [
             {
+              "k": "_price",
+              "l": "Price and payment",
+              "t": "head"
+            },
+            {
               "k": "price",
               "l": "Target purchase price",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $100,000",
+                "$100,000 – $150,000",
+                "$150,000 – $200,000",
+                "$200,000 – $250,000",
+                "$250,000 – $300,000",
+                "$300,000 – $350,000",
+                "$350,000 – $400,000",
+                "$400,000 – $450,000",
+                "$450,000 – $500,000",
+                "$500,000 – $600,000",
+                "$600,000 – $700,000",
+                "$700,000 – $800,000",
+                "$800,000 – $900,000",
+                "$900,000 – $1,000,000",
+                "$1,000,000 – $1,250,000",
+                "$1,250,000 – $1,500,000",
+                "$1,500,000 – $2,000,000",
+                "$2,000,000 – $3,000,000",
+                "$3,000,000+",
+                "Not sure"
+              ]
             },
             {
               "k": "payment",
               "l": "Comfortable monthly payment",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $1,000",
+                "$1,000 – $1,500",
+                "$1,500 – $2,000",
+                "$2,000 – $2,500",
+                "$2,500 – $3,000",
+                "$3,000 – $4,000",
+                "$4,000 – $5,000",
+                "$5,000 – $6,500",
+                "$6,500+",
+                "Not sure"
+              ]
             },
             {
               "k": "down",
               "l": "Cash available for down payment and closing",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $5,000",
+                "$5,000 – $10,000",
+                "$10,000 – $20,000",
+                "$20,000 – $35,000",
+                "$35,000 – $50,000",
+                "$50,000 – $75,000",
+                "$75,000 – $100,000",
+                "$100,000 – $150,000",
+                "$150,000 – $250,000",
+                "$250,000+",
+                "Not sure"
+              ]
+            },
+            {
+              "k": "_credit",
+              "l": "Credit",
+              "t": "head"
             },
             {
               "k": "credit",
               "l": "Credit range",
-              "hint": "A rough band is enough — no credit pull, no score needed. It decides which loan programs and assistance you qualify for.",
               "t": "select",
               "o": [
                 "Excellent: 800+",
@@ -539,13 +845,19 @@
                 "Below average: 550–599",
                 "Poor: under 550",
                 "Not sure"
-              ]
+              ],
+              "hint": "A rough band is enough — no credit pull, no score needed. It decides which loan programs and assistance you qualify for."
             }
           ]
         },
         {
           "title": "Financing",
           "fields": [
+            {
+              "k": "_pre",
+              "l": "Pre-approval",
+              "t": "head"
+            },
             {
               "k": "preapproved",
               "l": "Do you have a pre-approval?",
@@ -560,7 +872,28 @@
             {
               "k": "preapprovalAmt",
               "l": "Pre-approval amount",
-              "t": "money",
+              "t": "select",
+              "o": [
+                "Under $100,000",
+                "$100,000 – $150,000",
+                "$150,000 – $200,000",
+                "$200,000 – $250,000",
+                "$250,000 – $300,000",
+                "$300,000 – $350,000",
+                "$350,000 – $400,000",
+                "$400,000 – $450,000",
+                "$450,000 – $500,000",
+                "$500,000 – $600,000",
+                "$600,000 – $700,000",
+                "$700,000 – $800,000",
+                "$800,000 – $900,000",
+                "$900,000 – $1,000,000",
+                "$1,000,000 – $1,250,000",
+                "$1,250,000 – $1,500,000",
+                "$1,500,000 – $2,000,000",
+                "$2,000,000 – $3,000,000",
+                "$3,000,000+"
+              ],
               "showIf": [
                 "preapproved",
                 "Yes"
@@ -569,8 +902,13 @@
             {
               "k": "lender",
               "l": "Loan officer and lender",
-              "hint": "Leave blank and we'll introduce you to one",
-              "t": "text"
+              "t": "text",
+              "hint": "Leave blank and we'll introduce you to one"
+            },
+            {
+              "k": "_loan",
+              "l": "Loan and assistance",
+              "t": "head"
             },
             {
               "k": "loanType",
@@ -599,8 +937,8 @@
             {
               "k": "situation",
               "l": "Your situation and ideal outcome",
-              "hint": "In your own words. This is the part your agent reads first.",
-              "t": "textarea"
+              "t": "textarea",
+              "hint": "Optional. In your own words. This is the part your agent reads first."
             }
           ]
         }
@@ -692,17 +1030,34 @@
           "title": "Where and when?",
           "fields": [
             {
+              "k": "_where",
+              "l": "Where",
+              "t": "head"
+            },
+            {
+              "k": "state",
+              "l": "State",
+              "t": "state",
+              "req": 1,
+              "half": 1
+            },
+            {
               "k": "areas",
-              "l": "Areas you'd live",
-              "hint": "Cities, neighborhoods, or ZIP codes",
+              "l": "Cities, neighborhoods, or ZIP codes",
               "t": "textarea",
+              "hint": "List everything you'd consider",
               "req": 1
+            },
+            {
+              "k": "_when",
+              "l": "Timing",
+              "t": "head"
             },
             {
               "k": "moveBy",
               "l": "Move-in date",
-              "hint": "The date you need to be in by",
               "t": "date",
+              "hint": "The date you need to be in by",
               "req": 1
             },
             {
@@ -732,6 +1087,11 @@
           "title": "What do you need?",
           "fields": [
             {
+              "k": "_type",
+              "l": "Type of home",
+              "t": "head"
+            },
+            {
               "k": "propTypes",
               "l": "Property types",
               "t": "multi",
@@ -746,40 +1106,86 @@
               "req": 1
             },
             {
+              "k": "_size",
+              "l": "Size",
+              "t": "head"
+            },
+            {
               "k": "beds",
               "l": "Bedrooms",
-              "t": "seg",
+              "t": "select",
               "o": [
                 "Studio",
                 "1",
                 "2",
                 "3",
-                "4+"
+                "4",
+                "5",
+                "6+"
               ],
-              "req": 1
+              "req": 1,
+              "half": 1
             },
             {
               "k": "baths",
               "l": "Bathrooms",
-              "t": "seg",
+              "t": "select",
               "o": [
                 "1",
                 "1.5",
                 "2",
-                "3+"
-              ]
+                "2.5",
+                "3",
+                "3.5",
+                "4+"
+              ],
+              "half": 1
+            },
+            {
+              "k": "_pets",
+              "l": "Pets",
+              "t": "head"
             },
             {
               "k": "pets",
-              "l": "Pets",
-              "t": "text",
-              "hint": "Type, size, and how many. Leave blank if none."
+              "l": "Who's coming with you?",
+              "t": "multi",
+              "o": [
+                "No pets",
+                "Cat",
+                "Small dog (under 25 lb)",
+                "Medium dog (25–50 lb)",
+                "Large dog (over 50 lb)",
+                "Other pet"
+              ]
+            },
+            {
+              "k": "_must",
+              "l": "Must-haves",
+              "t": "head"
             },
             {
               "k": "mustHaves",
-              "l": "Must-haves",
-              "hint": "Laundry, parking, first floor, near transit",
-              "t": "textarea"
+              "l": "What matters most?",
+              "t": "multi",
+              "o": [
+                "In-unit laundry",
+                "Parking",
+                "First floor or no stairs",
+                "Near transit",
+                "Dishwasher",
+                "Air conditioning",
+                "Outdoor space",
+                "Utilities included",
+                "Wheelchair accessible",
+                "Quiet building"
+              ]
+            },
+            {
+              "k": "mustHavesNotes",
+              "l": "Anything else?",
+              "t": "textarea",
+              "hint": "Optional"
             }
           ]
         },
@@ -787,15 +1193,46 @@
           "title": "Your budget",
           "fields": [
             {
+              "k": "_rent",
+              "l": "Rent and move-in cash",
+              "t": "head"
+            },
+            {
               "k": "rent",
               "l": "Monthly rent budget",
-              "t": "money",
+              "t": "select",
+              "o": [
+                "Under $800",
+                "$800 – $1,000",
+                "$1,000 – $1,250",
+                "$1,250 – $1,500",
+                "$1,500 – $1,750",
+                "$1,750 – $2,000",
+                "$2,000 – $2,500",
+                "$2,500 – $3,000",
+                "$3,000 – $4,000",
+                "$4,000 – $5,000",
+                "$5,000+"
+              ],
               "req": 1
             },
             {
               "k": "deposit",
               "l": "Cash available for deposit and first month",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $1,000",
+                "$1,000 – $2,000",
+                "$2,000 – $3,000",
+                "$3,000 – $5,000",
+                "$5,000+",
+                "Not sure"
+              ]
+            },
+            {
+              "k": "_pay",
+              "l": "How you'll pay",
+              "t": "head"
             },
             {
               "k": "payment",
@@ -811,18 +1248,34 @@
             {
               "k": "voucher",
               "l": "Voucher details",
-              "hint": "Which housing authority and bedroom size approved",
               "t": "text",
+              "hint": "Which housing authority and bedroom size approved",
               "showIf": [
                 "payment",
                 "Housing voucher"
               ]
             },
             {
+              "k": "_income",
+              "l": "Income",
+              "t": "head"
+            },
+            {
               "k": "income",
               "l": "Household monthly income",
-              "hint": "Before taxes, everyone contributing. Most landlords look for 2.5–3x the rent you pay yourself.",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $2,000",
+                "$2,000 – $3,000",
+                "$3,000 – $4,000",
+                "$4,000 – $5,000",
+                "$5,000 – $6,500",
+                "$6,500 – $8,000",
+                "$8,000 – $10,000",
+                "$10,000 – $15,000",
+                "$15,000+"
+              ],
+              "hint": "Before taxes, everyone contributing. Most landlords look for 2.5–3x the rent you pay yourself."
             },
             {
               "k": "employment",
@@ -892,7 +1345,8 @@
             {
               "k": "situation",
               "l": "Your situation and ideal outcome",
-              "t": "textarea"
+              "t": "textarea",
+              "hint": "Optional"
             }
           ]
         }
@@ -1022,6 +1476,11 @@
           "title": "The unit",
           "fields": [
             {
+              "k": "_type",
+              "l": "Type of property",
+              "t": "head"
+            },
+            {
               "k": "style",
               "l": "Property type",
               "t": "select",
@@ -1037,29 +1496,82 @@
               "req": 1
             },
             {
+              "k": "_size",
+              "l": "Size and layout",
+              "t": "head"
+            },
+            {
               "k": "beds",
               "l": "Bedrooms",
-              "t": "number",
+              "t": "select",
+              "o": [
+                "Studio",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6+"
+              ],
               "half": 1
             },
             {
               "k": "baths",
               "l": "Bathrooms",
-              "t": "number",
-              "step": ".5",
+              "t": "select",
+              "o": [
+                "1",
+                "1.5",
+                "2",
+                "2.5",
+                "3",
+                "3.5",
+                "4",
+                "5+"
+              ],
               "half": 1
             },
             {
               "k": "sqft",
               "l": "Square feet",
-              "t": "number",
+              "t": "select",
+              "o": [
+                "Under 500",
+                "500 – 1,000",
+                "1,000 – 1,500",
+                "1,500 – 2,000",
+                "2,000 – 3,000",
+                "3,000 – 4,500",
+                "4,500 – 6,000",
+                "6,000 – 8,000",
+                "8,000 – 10,000",
+                "10,000 – 15,000",
+                "15,000 – 25,000",
+                "25,000+",
+                "Not sure"
+              ],
               "half": 1
             },
             {
               "k": "year",
               "l": "Year built",
-              "t": "number",
+              "t": "select",
+              "o": [
+                "Before 1940",
+                "1940 – 1959",
+                "1960 – 1979",
+                "1980 – 1999",
+                "2000 – 2009",
+                "2010 – 2019",
+                "2020 or newer",
+                "Not sure"
+              ],
               "half": 1
+            },
+            {
+              "k": "_cond",
+              "l": "Condition and what's included",
+              "t": "head"
             },
             {
               "k": "condition",
@@ -1094,10 +1606,29 @@
           "title": "Terms",
           "fields": [
             {
+              "k": "_rent",
+              "l": "Rent and availability",
+              "t": "head"
+            },
+            {
               "k": "targetRent",
               "l": "Target monthly rent",
-              "hint": "Your number. Your agent will send a rent analysis.",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $800",
+                "$800 – $1,000",
+                "$1,000 – $1,250",
+                "$1,250 – $1,500",
+                "$1,500 – $1,750",
+                "$1,750 – $2,000",
+                "$2,000 – $2,500",
+                "$2,500 – $3,000",
+                "$3,000 – $4,000",
+                "$4,000 – $5,000",
+                "$5,000+",
+                "Not sure, I'd like an analysis"
+              ],
+              "hint": "Your agent will send a rent analysis."
             },
             {
               "k": "available",
@@ -1115,6 +1646,11 @@
                 "Yes, staying"
               ],
               "req": 1
+            },
+            {
+              "k": "_policy",
+              "l": "Policies",
+              "t": "head"
             },
             {
               "k": "pets",
@@ -1144,8 +1680,13 @@
           "title": "How much help do you want?",
           "fields": [
             {
-              "k": "service",
+              "k": "_svc",
               "l": "Level of service",
+              "t": "head"
+            },
+            {
+              "k": "service",
+              "l": "How much help do you want?",
               "t": "select",
               "o": [
                 "List and find a tenant",
@@ -1155,15 +1696,30 @@
               "req": 1
             },
             {
-              "k": "screening",
+              "k": "_screen",
               "l": "Screening priorities",
-              "hint": "Credit floor, income multiple, pets. Your agent reviews these against fair housing law before anything is advertised.",
-              "t": "textarea"
+              "t": "head"
+            },
+            {
+              "k": "screening",
+              "l": "What matters when choosing a tenant?",
+              "t": "multi",
+              "o": [
+                "Credit score",
+                "Income of 3x rent or more",
+                "No prior evictions",
+                "Background check",
+                "Employment verification",
+                "Rental references",
+                "Pets allowed with deposit"
+              ],
+              "hint": "Your agent reviews these against fair housing law before anything is advertised."
             },
             {
               "k": "notes",
               "l": "Anything else about the property?",
-              "t": "textarea"
+              "t": "textarea",
+              "hint": "Optional"
             }
           ]
         }
@@ -1294,10 +1850,15 @@
           "note": "Skip what doesn't apply yet.",
           "fields": [
             {
+              "k": "_where",
+              "l": "Address, if you have one",
+              "t": "head"
+            },
+            {
               "k": "street",
               "l": "Property address",
-              "hint": "Leave blank if you haven't found it",
-              "t": "text"
+              "t": "text",
+              "hint": "Leave blank if you haven't found it"
             },
             {
               "k": "city",
@@ -1318,15 +1879,57 @@
               "half": 1
             },
             {
+              "k": "_money",
+              "l": "Price and mortgage",
+              "t": "head"
+            },
+            {
               "k": "price",
               "l": "Purchase price or home value",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $100,000",
+                "$100,000 – $150,000",
+                "$150,000 – $200,000",
+                "$200,000 – $250,000",
+                "$250,000 – $300,000",
+                "$300,000 – $350,000",
+                "$350,000 – $400,000",
+                "$400,000 – $450,000",
+                "$450,000 – $500,000",
+                "$500,000 – $600,000",
+                "$600,000 – $700,000",
+                "$700,000 – $800,000",
+                "$800,000 – $900,000",
+                "$900,000 – $1,000,000",
+                "$1,000,000 – $1,250,000",
+                "$1,250,000 – $1,500,000",
+                "$1,500,000 – $2,000,000",
+                "$2,000,000 – $3,000,000",
+                "$3,000,000+",
+                "Not sure"
+              ]
             },
             {
               "k": "balance",
               "l": "Current mortgage balance",
-              "hint": "Refinances only",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "No mortgage (paid off)",
+                "Under $50,000",
+                "$50,000 – $100,000",
+                "$100,000 – $150,000",
+                "$150,000 – $200,000",
+                "$200,000 – $300,000",
+                "$300,000 – $400,000",
+                "$400,000 – $500,000",
+                "$500,000 – $600,000",
+                "$600,000 – $800,000",
+                "$800,000 – $1,000,000",
+                "$1,000,000+",
+                "Not sure"
+              ],
+              "hint": "Refinances only"
             }
           ]
         },
@@ -1335,9 +1938,25 @@
           "note": "Estimates are fine. Nothing here is an application.",
           "fields": [
             {
+              "k": "_income",
+              "l": "Income and work",
+              "t": "head"
+            },
+            {
               "k": "income",
               "l": "Household monthly income before taxes",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $2,000",
+                "$2,000 – $3,000",
+                "$3,000 – $4,000",
+                "$4,000 – $5,000",
+                "$5,000 – $6,500",
+                "$6,500 – $8,000",
+                "$8,000 – $10,000",
+                "$10,000 – $15,000",
+                "$15,000+"
+              ]
             },
             {
               "k": "employment",
@@ -1353,9 +1972,48 @@
               ]
             },
             {
+              "k": "_cash",
+              "l": "Cash and debts",
+              "t": "head"
+            },
+            {
               "k": "down",
               "l": "Cash available",
-              "t": "money"
+              "t": "select",
+              "o": [
+                "Under $5,000",
+                "$5,000 – $10,000",
+                "$10,000 – $20,000",
+                "$20,000 – $35,000",
+                "$35,000 – $50,000",
+                "$50,000 – $75,000",
+                "$75,000 – $100,000",
+                "$100,000 – $150,000",
+                "$150,000 – $250,000",
+                "$250,000+",
+                "Not sure"
+              ]
+            },
+            {
+              "k": "debts",
+              "l": "Monthly debt payments",
+              "t": "select",
+              "o": [
+                "None",
+                "Under $250",
+                "$250 – $500",
+                "$500 – $1,000",
+                "$1,000 – $1,500",
+                "$1,500 – $2,500",
+                "$2,500 – $4,000",
+                "$4,000+"
+              ],
+              "hint": "Car, student loans, credit card minimums"
+            },
+            {
+              "k": "_credit",
+              "l": "Credit",
+              "t": "head"
             },
             {
               "k": "credit",
@@ -1370,18 +2028,17 @@
                 "Poor: under 550",
                 "Not sure"
               ]
-            },
-            {
-              "k": "debts",
-              "l": "Monthly debt payments",
-              "hint": "Car, student loans, credit card minimums",
-              "t": "money"
             }
           ]
         },
         {
           "title": "Programs and help",
           "fields": [
+            {
+              "k": "_help",
+              "l": "Assistance and programs",
+              "t": "head"
+            },
             {
               "k": "dpa",
               "l": "Interested in down-payment assistance?",
@@ -1396,12 +2053,17 @@
             {
               "k": "veteran",
               "l": "Military service in your household?",
-              "hint": "VA loans often mean zero down.",
               "t": "seg",
               "o": [
                 "Yes",
                 "No"
-              ]
+              ],
+              "hint": "VA loans often mean zero down."
+            },
+            {
+              "k": "_lender",
+              "l": "Lender",
+              "t": "head"
             },
             {
               "k": "lender",
@@ -1410,9 +2072,30 @@
               "hint": "Name and company, or leave blank"
             },
             {
-              "k": "questions",
+              "k": "_q",
               "l": "What do you want answered first?",
-              "t": "textarea"
+              "t": "head"
+            },
+            {
+              "k": "questions",
+              "l": "Pick any that apply",
+              "t": "multi",
+              "o": [
+                "What can I afford?",
+                "Which loan type fits me?",
+                "Down-payment assistance",
+                "Interest rates and costs",
+                "Refinance savings",
+                "Improving my credit",
+                "First-time buyer programs",
+                "Closing costs"
+              ]
+            },
+            {
+              "k": "questionsNotes",
+              "l": "Anything else?",
+              "t": "textarea",
+              "hint": "Optional"
             }
           ]
         }

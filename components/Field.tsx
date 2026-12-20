@@ -12,6 +12,8 @@ export default function Field({ f, value, onChange }: Props) {
   );
 
   switch (f.t) {
+    case "head":
+      return <h3 className="grouphead">{f.l}</h3>;
     case "textarea":
       return wrap(<textarea id={id} value={value ?? ""} onChange={(e) => set(e.target.value)} />);
     case "select":

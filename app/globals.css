@@ -101,3 +101,7 @@ dl.kv dt{color:var(--muted)} dl.kv dd{margin:0}
 
 .brand img{display:block;height:34px;width:auto;background:#fff;border-radius:8px;padding:3px 8px}
 .brand .brand-sub{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-left:10px;font-weight:600}
+
+.grouphead{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--harbor);font-weight:700;margin:26px 0 2px;padding-bottom:6px;border-bottom:2px solid var(--brass)}
+.grouphead:first-child{margin-top:6px}
+select{font:inherit}
