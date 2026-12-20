@@ -30,5 +30,9 @@ export async function POST(req: Request) {
   }
   const total = journey(current.journey).steps.length;
   if (stepsDone >= total && (current.steps_done ?? 0) < total) await notify("intake_complete", fileId);
+  else if (stepsDone < total) {
+    const J = journey(current.journey);
+    await notify("file_updated", fileId, { step: J.steps[Math.min(stepIndex ?? 0, total - 1)].title, progress: `${stepsDone} of ${total} screens` });
+  }
   return NextResponse.json({ fileId });
 }

@@ -6,11 +6,13 @@ import { renderEmail, type Spec } from "@/lib/emailTemplate";
 /**
  * Email notifications. Every function here swallows its own errors: a failed email must never
  * break the action that caused it. Each send is written to email_log (also how throttling works).
- * Office copies go to OFFICE_EMAIL plus whoever is assigned to the file.
+ * Office copies go to OFFICE_EMAIL (default solutions@rec.homes) plus whoever is assigned to the file.
+ * The office is alerted on: new signup, journey (file) created, intake step saved, intake complete,
+ * document uploaded, client message, note added, and stage changes.
  */
 
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-const office = () => (process.env.OFFICE_EMAIL || "realestate@rec.homes").toLowerCase();
+const office = () => (process.env.OFFICE_EMAIL || "solutions@rec.homes").toLowerCase();
 
 type Mail = { to: string; subject: string; text: string; html?: string };
 type Ctx = {
@@ -82,9 +84,10 @@ const toTeam = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0)
 
 export type Kind =
   | "file_opened" | "intake_complete" | "document_uploaded_by_client" | "document_uploaded_by_team"
-  | "client_message" | "team_message" | "stage_changed" | "appointment_confirmed";
+  | "client_message" | "team_message" | "stage_changed" | "appointment_confirmed"
+  | "note_added" | "file_updated";
 
-export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string } = {}) {
+export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string; author?: string; step?: string; progress?: string; by?: string } = {}) {
   try {
     const c = await load(fileId);
     if (!c) return;
@@ -177,6 +180,26 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
           paragraphs: ["See what's happening at this stage and what comes next."],
           cta: { label: "See what's next", url: fileUrl(c) },
         }, 0, true);
+        await toTeam(c, "stage_alert", `Stage changed: ${c.number} is now ${extra.stage}`, {
+          preheader: `${c.number} moved to ${extra.stage}.`, eyebrow: "File updated", headline: `${c.number} moved to ${extra.stage}`,
+          facts: [["Client", who], ["Goal", c.goal], ["New stage", extra.stage ?? ""], ["Changed by", extra.by ?? "Team"], ["File", c.number]],
+        });
+        break;
+
+      case "note_added":
+        await toTeam(c, kind, `Note added to ${c.number} (${who})`, {
+          preheader: preview(extra.body ?? ""), eyebrow: "Internal note", headline: `${extra.author ?? "A team member"} added a note`,
+          quote: preview(extra.body ?? ""), facts: [["Client", who], ["Goal", c.goal], ["File", c.number]],
+          cta: { label: "Open the file", url: adminUrl(c) },
+        });
+        break;
+
+      case "file_updated":
+        await toTeam(c, kind, `File updated: ${who} (${c.number})`, {
+          preheader: `${who} saved ${extra.step ?? "their profile"}.`, eyebrow: "File updated",
+          headline: `${who} updated their ${c.goal.toLowerCase()} file`,
+          facts: [["Client", who], ["Email", c.owner.email], ["Goal", c.goal], ["Progress", extra.progress ?? ""], ["Saved", extra.step ?? ""], ["File", c.number]],
+        }, 10);
         break;
 
       case "appointment_confirmed":
@@ -192,7 +215,7 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
 }
 
 /** First sign-in of a new client: welcome them and tell the office. */
-export async function notifyNewSignup(p: { id: string; email: string; first_name?: string | null }) {
+export async function notifyNewSignup(p: { id: string; email: string; first_name?: string | null; goals?: string[] }) {
   try {
     const w = renderEmail({
       preheader: "Your account is ready. Here's how to get started.",
@@ -210,7 +233,7 @@ export async function notifyNewSignup(p: { id: string; email: string; first_name
 
     const a = renderEmail({
       audience: "team", preheader: `${p.email} created an account.`, eyebrow: "New signup", headline: "A new client just signed up",
-      facts: [["Email", p.email]], cta: { label: "Open the admin", url: `${site()}/admin` },
+      facts: [["Email", p.email], ...(p.goals?.length ? [["Interested in", p.goals.join(", ")] as [string, string]] : [])], cta: { label: "Open the admin", url: `${site()}/admin` },
     });
     await deliver("signup_alert", null, { to: office(), subject: `New signup: ${p.email}`, text: a.text, html: a.html });
   } catch (e) {

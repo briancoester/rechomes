@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
+import { notify } from "@/lib/notify";
 
 /** Internal notes. Staff only — RLS on `notes` keeps these away from clients entirely. */
 export async function POST(req: Request) {
@@ -16,5 +17,8 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 403 });
 
   await logEvent({ fileId, profileId: user.id, actor: "professional", type: "note.added" });
+  const { data: me } = await supabase.from("profiles").select("first_name, last_name, email").eq("id", user.id).single();
+  const author = [me?.first_name, me?.last_name].filter(Boolean).join(" ") || me?.email || "A team member";
+  await notify("note_added", fileId, { body, author });
   return NextResponse.json({ ok: true });
 }

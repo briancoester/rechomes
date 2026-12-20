@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
       .update({ welcomed_at: new Date().toISOString() })
       .eq("id", me.id).is("welcomed_at", null).select("id");
     if (claimed?.length && me.role === "client")
-      await notifyNewSignup({ id: me.id, email: me.email, first_name: me.first_name });
+      await notifyNewSignup({ id: me.id, email: me.email, first_name: me.first_name, goals: parseGoals(new URL(req.url).searchParams.get("goals"))});
   } catch (e) {
     console.error("welcome step failed", e);
   }
