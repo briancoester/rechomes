@@ -23,6 +23,8 @@ export async function GET(req: NextRequest) {
 
   // New clients arrive with the goals they chose on the get-started page; send them to the welcome step.
   const goals = parseGoals(new URL(req.url).searchParams.get("goals")).join(",");
-  if (goals && me.role === "client") return NextResponse.redirect(`${origin}/welcome?goals=${goals}`);
+  // A client who signed in without finishing their profile (new account, code entered on the sign-in side) also passes through it.
+  const incomplete = !me.first_name || me.first_name === "Friend" || !me.last_name;
+  if (me.role === "client" && (goals || incomplete)) return NextResponse.redirect(`${origin}/welcome${goals ? `?goals=${goals}` : ""}`);
   return NextResponse.redirect(`${origin}${landingFor(me.role)}`);
 }

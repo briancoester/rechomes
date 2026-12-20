@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { GOAL_ORDER, GOAL_TEXT, GoalIcon, parseGoals, type Goal } from "@/lib/icons";
+import { SMS_TEXT, SIGNUP_KEY, phoneDigits, phoneOk } from "@/lib/consent";
 
 /**
  * Get-started flow: choose goals, confirm your email with a 6-digit code, then land in the
@@ -25,8 +26,8 @@ function attribution(): Record<string, string> {
   return o;
 }
 
-function Steps({ at }: { at: 1 | 2 | 3 }) {
-  const names = ["1 · Choose", "2 · Confirm email", "3 · Your file"];
+function Steps({ at }: { at: 1 | 2 | 3 | 4 }) {
+  const names = ["1 · Choose", "2 · About you", "3 · Confirm", "4 · Your file"];
   return (
     <ol className="steps" aria-label="Progress">
       {names.map((n, i) => <li key={n} className={i + 1 < at ? "done" : i + 1 === at ? "on" : ""} aria-current={i + 1 === at ? "step" : undefined}>{n}</li>)}
@@ -34,31 +35,41 @@ function Steps({ at }: { at: 1 | 2 | 3 }) {
   );
 }
 
+type View = "home" | "details" | "code";
+type Track = "new" | "returning";
+const NOERR = { goal: "", email: "", first: "", last: "", phone: "", code: "" };
+
 export default function SignIn({ staff = false, next, start }: { staff?: boolean; next?: string; start?: string }) {
+  const [view, setView] = useState<View>("home");
+  const [track, setTrack] = useState<Track>("new");
   const [email, setEmail] = useState("");
+  const [returnEmail, setReturnEmail] = useState("");
   const [code, setCode] = useState("");
-  const [stage, setStage] = useState<"email" | "code">("email");
   const [picked, setPicked] = useState<Goal[]>([]);
-  const [err, setErr] = useState({ goal: "", email: "", code: "" });
+  const [me, setMe] = useState({ first: "", last: "", phone: "", sms: false });
+  const [err, setErr] = useState(NOERR);
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
   const supabase = supabaseBrowser();
   const googleOn = process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "true";
-  const head = useRef<HTMLHeadingElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const firstTile = useRef<HTMLButtonElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const codeRef = useRef<HTMLInputElement>(null);
+  const r = {
+    email: useRef<HTMLInputElement>(null), ret: useRef<HTMLInputElement>(null), first: useRef<HTMLInputElement>(null),
+    last: useRef<HTMLInputElement>(null), phone: useRef<HTMLInputElement>(null), code: useRef<HTMLInputElement>(null),
+  };
 
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/go";
   const goalsParam = picked.join(",");
-  const landing = !staff && goalsParam ? `/go?goals=${goalsParam}` : safeNext;
+  // New people go to the welcome step with their goals; people signing in just go where they belong.
+  const landing = !staff && track === "new" && goalsParam ? `/go?goals=${goalsParam}` : safeNext;
 
   // Restore choices: a deep link (?start=sell) wins, then anything saved on this device.
   useEffect(() => {
     if (staff) return;
     const merged = parseGoals([...(start ? [start] : []), ...(store.get<string[]>("rec_picked") || [])].join(","));
     if (merged.length) setPicked(merged);
-    const e = store.get<string>("rec_email"); if (e) setEmail(e);
+    const e = store.get<string>("rec_email"); if (e) setReturnEmail(e);
     attribution();
   }, [staff, start]);
 
@@ -68,7 +79,9 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
     return () => clearTimeout(t);
   }, [wait]);
 
-  useEffect(() => { if (stage === "code") head.current?.focus({ preventScroll: true }); }, [stage]);
+  useEffect(() => { if (view !== "home") heading.current?.focus({ preventScroll: true }); }, [view]);
+
+  const go = (v: View) => { setErr(NOERR); setView(v); window.scrollTo({ top: 0 }); };
 
   function toggle(g: Goal) {
     const n = picked.includes(g) ? picked.filter((x) => x !== g) : GOAL_ORDER.filter((x) => x === g || picked.includes(x));
@@ -85,23 +98,18 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
     if (error) { setErr((e) => ({ ...e, email: error.message })); setBusy(false); }
   }
 
-  async function sendCode(e?: React.FormEvent, resend = false) {
-    e?.preventDefault();
-    const addr = email.trim().toLowerCase();
-    const goalMsg = !staff && !picked.length ? "Choose at least one so we know what to set up." : "";
-    const emailMsg = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr) ? "" : "Enter a valid email address.";
-    if (!resend) {
-      setErr({ goal: goalMsg, email: emailMsg, code: "" });
-      if (goalMsg) return firstTile.current?.focus();
-      if (emailMsg) return emailRef.current?.focus();
-    }
+  /** Sends the code. `t` is which track the person is on, passed in because state may not have updated yet. */
+  async function sendCode(addr: string, t: Track) {
     setBusy(true);
-    const meta = staff ? undefined : { signup_source: "my.rec.homes/get-started", signup_goals: picked, ...attribution() };
+    const meta = staff ? undefined : t === "new"
+      ? { signup_source: "my.rec.homes/get-started", signup_goals: picked, first_name: me.first.trim(), last_name: me.last.trim(), ...attribution() }
+      : undefined;
     const { error } = await supabase.auth.signInWithOtp({
       email: addr,
       options: {
-        shouldCreateUser: !staff,
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(landing)}`,
+        // A returning-user sign-in never creates an account by accident; new people create one here.
+        shouldCreateUser: !staff && t === "new",
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(t === "new" && !staff && goalsParam ? `/go?goals=${goalsParam}` : safeNext)}`,
         ...(meta ? { data: meta } : {}),
       },
     });
@@ -111,12 +119,48 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
         ? "That email isn't set up for team access. Ask your admin to invite you."
         : /rate|too many/i.test(error.message) || (error as any).status === 429
           ? "Too many attempts. Please wait a minute and try again."
-          : error.message;
-      setErr((x) => (stage === "code" ? { ...x, code: m } : { ...x, email: m }));
-      return;
+          : !staff && t === "returning" && /not allowed|signups|not found/i.test(error.message)
+            ? "We couldn't find an account with that email. Choose what you'd like to do above to get started."
+            : error.message;
+      setErr((x) => (view === "code" ? { ...x, code: m } : t === "returning" || staff ? { ...x, email: m } : { ...x, email: m }));
+      return false;
     }
-    setEmail(addr); store.set("rec_email", addr); setCode(""); setErr({ goal: "", email: "", code: "" });
-    setStage("code"); setWait(60);
+    setEmail(addr); store.set("rec_email", addr); setCode("");
+    setTrack(t); setErr(NOERR); setView("code"); setWait(60); window.scrollTo({ top: 0 });
+    return true;
+  }
+
+  /* Track A, screen 1: goals chosen */
+  function chooseDone() {
+    if (!picked.length) { setErr({ ...NOERR, goal: "Choose at least one so we know what to set up." }); return firstTile.current?.focus(); }
+    store.set("rec_picked", picked); setTrack("new"); go("details");
+  }
+
+  /* Track A, screen 2: details, then code */
+  async function detailsDone(e: React.FormEvent) {
+    e.preventDefault();
+    const addr = email.trim().toLowerCase();
+    const bad: [keyof typeof NOERR, string, React.RefObject<HTMLInputElement>][] = [];
+    if (!me.first.trim()) bad.push(["first", "Please enter your first name.", r.first]);
+    if (!me.last.trim()) bad.push(["last", "Please enter your last name.", r.last]);
+    if (!phoneOk(me.phone)) bad.push(["phone", "Enter a 10-digit phone number, or leave it blank.", r.phone]);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) bad.push(["email", "Enter a valid email address.", r.email]);
+    if (bad.length) {
+      setErr({ ...NOERR, ...Object.fromEntries(bad.map(([k, m]) => [k, m])) });
+      return bad[0][2].current?.focus();
+    }
+    const digits = phoneDigits(me.phone);
+    try { localStorage.setItem(SIGNUP_KEY, JSON.stringify({ first: me.first.trim(), last: me.last.trim(), phone: digits ? digits.slice(-10) : "", sms: !!(digits && me.sms), t: Date.now() })); } catch { /* private mode */ }
+    await sendCode(addr, "new");
+  }
+
+  /* Track B: returning, email only */
+  async function returningDone(e: React.FormEvent) {
+    e.preventDefault();
+    const addr = returnEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { setErr({ ...NOERR, email: "Enter a valid email address." }); return r.ret.current?.focus(); }
+    setErr(NOERR);
+    await sendCode(addr, "returning");
   }
 
   async function verify(e?: React.FormEvent, value?: string) {
@@ -127,23 +171,23 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
     const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
     if (error) {
       setErr((x) => ({ ...x, code: "That code is incorrect or has expired. Check it or send a new one." }));
-      setBusy(false); codeRef.current?.select(); return;
+      setBusy(false); r.code.current?.select(); return;
     }
-    store.del("rec_picked");
-    window.location.href = landing;
+    if (track === "new") store.del("rec_picked");
+    window.location.href = track === "new" && !staff && goalsParam ? `/go?goals=${goalsParam}` : safeNext;
   }
 
-  /* ---------- Step 2: confirm ---------- */
-  if (stage === "code")
+  /* ---------- Confirm code (both tracks) ---------- */
+  if (view === "code")
     return (
       <div className="stack">
-        {!staff && <Steps at={2} />}
-        <h1 ref={head} tabIndex={-1}>Check your email</h1>
+        {!staff && track === "new" && <Steps at={3} />}
+        <h1 ref={heading} tabIndex={-1}>Check your email</h1>
         <p className="lead">We sent a sign-in code to <b>{email}</b>. Enter it below. You can also tap the link in the same email.</p>
         <form className="card" onSubmit={verify} noValidate>
           <label className="f" htmlFor="code" style={{ marginTop: 0 }}>Sign-in code</label>
           <input
-            id="code" ref={codeRef} className="codebox" type="text" inputMode="numeric" pattern="[0-9]*"
+            id="code" ref={r.code} className="codebox" type="text" inputMode="numeric" pattern="[0-9]*"
             autoComplete="one-time-code" maxLength={10} placeholder="••••••" autoFocus value={code}
             onChange={(ev) => {
               const v = ev.target.value.replace(/\D/g, ""); setCode(v);
@@ -151,13 +195,13 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
             }}
           />
           <p className="err" role="alert">{err.code}</p>
-          <button className="btn" disabled={busy}>{busy ? "Confirming…" : "Confirm and continue"}</button>
+          <button className="btn" disabled={busy}>{busy ? "Confirming…" : track === "new" && !staff ? "Confirm and continue" : "Sign in"}</button>
           <p className="fine">
             Nothing yet? Check spam or promotions.{" "}
-            <button className="linkbtn" type="button" disabled={busy || wait > 0} onClick={() => sendCode(undefined, true)}>
+            <button className="linkbtn" type="button" disabled={busy || wait > 0} onClick={() => sendCode(email, track)}>
               {wait > 0 ? `Send a new code (${wait}s)` : "Send a new code"}
             </button>{" · "}
-            <button className="linkbtn" type="button" onClick={() => { setStage("email"); setCode(""); setErr({ goal: "", email: "", code: "" }); }}>
+            <button className="linkbtn" type="button" onClick={() => { setCode(""); go(staff ? "home" : track === "new" ? "details" : "home"); }}>
               Use a different email
             </button>
           </p>
@@ -171,9 +215,10 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
       <div className="stack">
         <h1>Team sign-in</h1>
         <p className="lead">For Real Estate Connection admins, staff, and agents. Use the email your admin invited.</p>
-        <form className="card" onSubmit={sendCode} noValidate>
+        <form className="card" onSubmit={(e) => { e.preventDefault(); const a = email.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(a)) return setErr({ ...NOERR, email: "Enter a valid email address." }); sendCode(a, "returning"); }} noValidate>
           <label className="f" htmlFor="email" style={{ marginTop: 0 }}>Email</label>
-          <input id="email" ref={emailRef} type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
+          <input id="email" ref={r.email} type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
             spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
           <p className="err" role="alert">{err.email}</p>
           <button className="btn" disabled={busy}>{busy ? "Sending…" : "Email me a sign-in code"}</button>
@@ -181,21 +226,67 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
       </div>
     );
 
-  /* ---------- Step 1: choose ---------- */
-  const privacy = process.env.NEXT_PUBLIC_PRIVACY_URL, terms = process.env.NEXT_PUBLIC_TERMS_URL;
+  /* ---------- Track A, screen 2: about you ---------- */
+  if (view === "details")
+    return (
+      <div className="stack">
+        <Steps at={2} />
+        <h1 ref={heading} tabIndex={-1}>Tell us about you</h1>
+        <p className="lead">
+          You&apos;re opening {picked.length > 1 ? "files" : "a file"} to{" "}
+          <b>{picked.map((g) => GOAL_TEXT[g].label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")}</b>.{" "}
+          <button className="linkbtn" type="button" onClick={() => go("home")}>Change</button>
+        </p>
+        <form className="card" onSubmit={detailsDone} noValidate>
+          <div className="row">
+            <label className="f" htmlFor="p_first" style={{ marginTop: 0 }}>First name
+              <input id="p_first" ref={r.first} className={err.first ? "bad" : ""} autoComplete="given-name" autoFocus value={me.first} onChange={(e) => { setMe({ ...me, first: e.target.value }); setErr((x) => ({ ...x, first: "" })); }} />
+              <span className="err" role="alert" style={{ display: "block" }}>{err.first}</span>
+            </label>
+            <label className="f" htmlFor="p_last" style={{ marginTop: 0 }}>Last name
+              <input id="p_last" ref={r.last} className={err.last ? "bad" : ""} autoComplete="family-name" value={me.last} onChange={(e) => { setMe({ ...me, last: e.target.value }); setErr((x) => ({ ...x, last: "" })); }} />
+              <span className="err" role="alert" style={{ display: "block" }}>{err.last}</span>
+            </label>
+          </div>
+          <label className="f" htmlFor="email">Email
+            <input id="email" ref={r.email} className={err.email ? "bad" : ""} type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
+              spellCheck={false} placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr((x) => ({ ...x, email: "" })); }} />
+            <span className="err" role="alert" style={{ display: "block" }}>{err.email}</span>
+          </label>
+          <label className="f" htmlFor="p_phone">Mobile phone <span className="hint">Optional</span>
+            <input id="p_phone" ref={r.phone} className={err.phone ? "bad" : ""} type="tel" inputMode="tel" autoComplete="tel" placeholder="(301) 555-0123"
+              value={me.phone} onChange={(e) => { setMe({ ...me, phone: e.target.value }); setErr((x) => ({ ...x, phone: "" })); }} />
+            <span className="err" role="alert" style={{ display: "block" }}>{err.phone}</span>
+          </label>
+          {phoneDigits(me.phone).length > 0 && (
+            <label className="check">
+              <input type="checkbox" checked={me.sms} onChange={(e) => setMe({ ...me, sms: e.target.checked })} />
+              <span>{SMS_TEXT}</span>
+            </label>
+          )}
+          <button className="btn" disabled={busy}>{busy ? "Sending code…" : "Email me a sign-in code"}</button>
+          <p className="fine">
+            We&apos;ll email you a code to confirm it&apos;s you. No password needed. {legal()}
+          </p>
+        </form>
+        <button className="linkbtn" type="button" onClick={() => go("home")}>← Back</button>
+      </div>
+    );
+
+  /* ---------- Home: two tracks on one page ---------- */
   return (
     <div className="stack">
-      <Steps at={1} />
       <p className="eyebrow">Free · No password · No obligation</p>
-      <h1>Your real estate needs. Your real estate connection.</h1>
+      <h1 ref={heading} tabIndex={-1}>Your real estate needs. Your real estate connection.</h1>
       <p className="lead">
         REC.Homes can help you buy, sell, rent or finance real estate in Maryland, DC and Virginia.
-        Tell us what you want to do and confirm your email. We&apos;ll open a file for each goal, so everything stays in one place.
+        When it comes to your real estate needs, we are your real estate connection.
       </p>
 
-      <form onSubmit={sendCode} noValidate>
-        <p className="q" id="qGoals">What would you like to do? <small>Choose all that apply.</small></p>
-        <div className="tiles" role="group" aria-labelledby="qGoals">
+      <section className="card track" aria-labelledby="h-new">
+        <h2 id="h-new">New here? Get started</h2>
+        <p className="muted small">What would you like to do? Choose all that apply. We&apos;ll open a file for each.</p>
+        <div className="tiles" role="group" aria-labelledby="h-new">
           {GOAL_ORDER.map((g, i) => (
             <button key={g} ref={i === 0 ? firstTile : undefined} type="button"
               className={"tile" + (GOAL_TEXT[g].accent ? " acc" : "")} aria-pressed={picked.includes(g)} onClick={() => toggle(g)}>
@@ -204,28 +295,39 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
           ))}
         </div>
         <p className="err" role="alert">{err.goal}</p>
+        <button className="btn" type="button" onClick={chooseDone} style={{ marginTop: 6 }}>Get started</button>
+      </section>
 
-        <div className="card" style={{ marginTop: 14 }}>
+      <section className="card track" aria-labelledby="h-ret">
+        <h2 id="h-ret">Already have an account? Sign in</h2>
+        <form onSubmit={returningDone} noValidate>
           {googleOn && (
             <>
-              <button type="button" className="btn ghost" style={{ marginTop: 0 }} onClick={google} disabled={busy}>Continue with Google</button>
+              <button type="button" className="btn ghost" style={{ marginTop: 10 }} onClick={google} disabled={busy}>Continue with Google</button>
               <p className="fine" style={{ textAlign: "center" }}>or</p>
             </>
           )}
-          <label className="f" htmlFor="email" style={{ marginTop: 0 }}>Your email</label>
-          <input id="email" ref={emailRef} className={err.email ? "bad" : ""} type="email" inputMode="email" autoComplete="email"
-            autoCapitalize="none" spellCheck={false} placeholder="you@example.com" value={email}
-            onChange={(e) => setEmail(e.target.value)} aria-invalid={!!err.email} aria-describedby="emailErr" />
-          <p className="err" id="emailErr" role="alert">{err.email}</p>
-          <button className="btn" disabled={busy}>{busy ? "Sending code…" : "Email me a sign-in code"}</button>
-          <p className="fine">
-            New here or coming back, it&apos;s the same step. By continuing you agree to our{" "}
-            {terms ? <a href={terms} target="_blank" rel="noopener">Terms</a> : "Terms"} and{" "}
-            {privacy ? <a href={privacy} target="_blank" rel="noopener">Privacy Policy</a> : "Privacy Policy"} and to be contacted
-            about your real estate goals. You choose how we reach you, and you can change it anytime.
-          </p>
-        </div>
-      </form>
+          <label className="f" htmlFor="ret_email">Email</label>
+          <input id="ret_email" ref={r.ret} className={err.email ? "bad" : ""} type="email" inputMode="email" autoComplete="email"
+            autoCapitalize="none" spellCheck={false} placeholder="you@example.com" value={returnEmail}
+            onChange={(e) => setReturnEmail(e.target.value)} aria-invalid={!!err.email} />
+          <p className="err" role="alert">{err.email}</p>
+          <button className="btn ghost" disabled={busy}>{busy ? "Sending code…" : "Email me a sign-in code"}</button>
+        </form>
+        <p className="fine">We&apos;ll email you a code. No password needed. {legal()}</p>
+      </section>
     </div>
+  );
+}
+
+function legal() {
+  const privacy = process.env.NEXT_PUBLIC_PRIVACY_URL, terms = process.env.NEXT_PUBLIC_TERMS_URL;
+  return (
+    <>
+      By continuing you agree to our{" "}
+      {terms ? <a href={terms} target="_blank" rel="noopener">Terms</a> : "Terms"} and{" "}
+      {privacy ? <a href={privacy} target="_blank" rel="noopener">Privacy Policy</a> : "Privacy Policy"} and to be contacted
+      about your real estate goals. You choose how we reach you, and you can change it anytime.
+    </>
   );
 }

@@ -143,3 +143,7 @@ input.bad,select.bad{border-color:#B33A3A}
 .banner{background:var(--surface);border:2px solid var(--ok);border-radius:16px;padding:18px 20px}
 .banner h2{color:var(--ok)}.banner ol{margin:10px 0 0;padding-left:20px}.banner li{margin:4px 0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.track h2{font-size:1.2rem}
+.track + .track{margin-top:0}
+.track .tiles{margin-top:12px}
+.check + .btn,.check + .err{margin-top:16px}

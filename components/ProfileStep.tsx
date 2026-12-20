@@ -1,10 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
-
-const SMS_TEXT =
-  "Yes, text me about my real estate goals. Msg & data rates may apply. Reply STOP to opt out. Consent is not a condition of any purchase, sale or service.";
+import { SMS_TEXT, clearPendingSignup, phoneDigits, phoneOk, readPendingSignup } from "@/lib/consent";
 
 export default function ProfileStep({ dest, total }: { dest: string; total: number }) {
   const router = useRouter();
@@ -15,25 +13,45 @@ export default function ProfileStep({ dest, total }: { dest: string; total: numb
   const [busy, setBusy] = useState(false);
   const refs = { first: useRef<HTMLInputElement>(null), last: useRef<HTMLInputElement>(null), phone: useRef<HTMLInputElement>(null) };
   const set = (k: string, val: any) => setV((x) => ({ ...x, [k]: val }));
-  const digits = v.phone.replace(/\D/g, "");
+  const digits = phoneDigits(v.phone);
+  const [auto, setAuto] = useState(true); // true while we try the details typed on the get-started page
+
+  async function persist(x: { first: string; last: string; phone: string; sms: boolean }): Promise<string> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return "Your session expired. Please sign in again.";
+    const d = phoneDigits(x.phone);
+    const phone = d.slice(-10) || null;
+    const upd: Record<string, any> = { first_name: x.first.trim(), last_name: x.last.trim(), phone };
+    if (phone && x.sms) { upd.sms_consent = true; upd.sms_consent_at = new Date().toISOString(); upd.sms_consent_text = SMS_TEXT; }
+    const { error } = await supabase.from("profiles").update(upd).eq("id", user.id);
+    return error ? "We couldn't save that. Please try again." : "";
+  }
+
+  // People who typed their details before confirming their email are not asked twice.
+  useEffect(() => {
+    const p = readPendingSignup();
+    clearPendingSignup();
+    if (!p) { setAuto(false); return; }
+    setV({ first: p.first, last: p.last, phone: p.phone, sms: p.sms });
+    persist(p).then((m) => { if (!m) router.push(dest); else { setAuto(false); setErr(m); } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const fail = (k: keyof typeof refs, m: string) => { setBad(k); setErr(m); refs[k].current?.focus(); };
     if (!v.first.trim()) return fail("first", "Please enter your first name.");
     if (!v.last.trim()) return fail("last", "Please enter your last name.");
-    if (v.phone && !(digits.length === 10 || (digits.length === 11 && digits[0] === "1")))
-      return fail("phone", "Enter a 10-digit phone number, or leave it blank.");
+    if (!phoneOk(v.phone)) return fail("phone", "Enter a 10-digit phone number, or leave it blank.");
     setBad(""); setErr(""); setBusy(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setBusy(false); return setErr("Your session expired. Please sign in again."); }
-    const phone = digits.slice(-10) || null;
-    const upd: Record<string, any> = { first_name: v.first.trim(), last_name: v.last.trim(), phone };
-    if (phone && v.sms) { upd.sms_consent = true; upd.sms_consent_at = new Date().toISOString(); upd.sms_consent_text = SMS_TEXT; }
-    const { error } = await supabase.from("profiles").update(upd).eq("id", user.id);
-    if (error) { setBusy(false); return setErr("We couldn't save that. Please try again."); }
+    const m = await persist(v);
+    if (m) { setBusy(false); return setErr(m); }
     router.push(dest);
   }
+
+  if (auto) return (
+    <div className="stack"><h1>Setting up your file…</h1><p className="lead" role="status">One moment.</p></div>
+  );
 
   return (
     <div className="stack">
