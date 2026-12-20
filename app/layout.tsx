@@ -25,7 +25,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <div className="wrap">
           <header className="bar">
             <Link className="brand" href={isStaffRole(me?.role) ? "/admin" : "/portal"}>
-              My.<span>REC</span>.Homes
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/rec-homes-logo.png" alt="rec.homes" />
+              <span className="brand-sub">my.rec.homes</span>
             </Link>
             {me && (
               <span style={{ display: "flex", gap: 4, alignItems: "center" }}>

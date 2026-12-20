@@ -4,8 +4,9 @@
  */
 
 const C = {
-  plate: "#1C2B33", harbor: "#1C5D73", harborSoft: "#E1EEF1", brass: "#B8912B", gold: "#E8C766",
-  goldSoft: "#FBF3DC", ink: "#16232B", muted: "#56656D", paper: "#F3F6F5", line: "#D6DEDC", ok: "#2E7D5B",
+  plate: "#3B4656", harbor: "#0B63B8", harborSoft: "#E6F0FA", brass: "#E8710A", gold: "#F58220",
+  goldSoft: "#FEF1E3", ink: "#1B2430", muted: "#5F6B7E", paper: "#F2F4F7", line: "#DCE1E8", ok: "#6B778A",
+  navy: "#0A4A8F", glow: "#FFB066", haze: "#CFE3F7", dim: "#B4BDCB",
 };
 const SANS = "'Helvetica Neue',Helvetica,Arial,sans-serif";
 const SERIF = "Georgia,'Times New Roman',serif";
@@ -34,14 +35,15 @@ export type Spec = {
 };
 
 const wordmark = (size: number) =>
-  `<span style="font-family:${SERIF};font-size:${size}px;font-weight:bold;color:#ffffff;letter-spacing:-0.3px;">My.<span style="color:${C.gold};">REC</span>.Homes</span>`;
+  `<span style="font-family:${SANS};font-size:${size}px;font-weight:bold;color:#ffffff;letter-spacing:0.2px;">my.<span style="color:${C.glow};">rec</span>.homes</span>`;
+const logo = () => `<img src="${site()}/rec-homes-logo.png" width="170" alt="rec.homes" style="display:block;width:170px;height:auto;border:0;">`;
 
 function services(): string {
   const tiles: [string, string, string, string, string][] = [
     ["Buy", "Find the right home, and the financing to match.", C.harbor, "buy", "Start buying"],
     ["Sell", "Know your number. List with confidence.", C.brass, "sell", "Start selling"],
     ["Rent", "Find a rental, or put yours to work.", C.ok, "rent", "Start renting"],
-    ["Finance", "Pre-approval and down-payment help.", C.plate, "finance", "Get financing"],
+    ["Finance", "Pre-approval and down-payment help.", C.navy, "finance", "Get financing"],
   ];
   const cell = ([title, line, color, key, cta]: (typeof tiles)[number]) => `
     <td width="50%" valign="top" style="padding:6px;">
@@ -49,7 +51,7 @@ function services(): string {
         <tr><td valign="top" style="padding:14px 14px 16px;font-family:${SANS};">
           <div style="font-family:${SERIF};font-size:19px;font-weight:bold;color:${C.ink};">${title}</div>
           <div style="font-size:13px;line-height:1.45;color:${C.muted};margin:4px 0 10px;">${line}</div>
-          <a href="${site()}/start/${key}" style="font-size:13px;font-weight:bold;color:${color === C.brass ? "#8A6A12" : color};text-decoration:none;">${cta} &rarr;</a>
+          <a href="${site()}/start/${key}" style="font-size:13px;font-weight:bold;color:${color === C.brass ? "#B85A06" : color};text-decoration:none;">${cta} &rarr;</a>
         </td></tr>
       </table>
     </td>`;
@@ -76,7 +78,7 @@ export function renderEmail(s: Spec): { html: string; text: string } {
     body.push(`
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;"><tr>
       <td style="background:${C.goldSoft};border:1px solid ${C.gold};border-radius:10px;padding:10px 18px;font-family:${SANS};">
-        <div style="font-size:11px;letter-spacing:1.5px;font-weight:bold;color:#8A6A12;text-transform:uppercase;">${esc(s.badge.label)}</div>
+        <div style="font-size:11px;letter-spacing:1.5px;font-weight:bold;color:#B85A06;text-transform:uppercase;">${esc(s.badge.label)}</div>
         <div style="font-family:${SERIF};font-size:24px;font-weight:bold;color:${C.ink};">${esc(s.badge.value)}</div>
       </td></tr></table>`);
 
@@ -90,7 +92,7 @@ export function renderEmail(s: Spec): { html: string; text: string } {
     body.push(`
     <div style="font-family:${SANS};font-size:12px;letter-spacing:1.5px;font-weight:bold;color:${C.harbor};text-transform:uppercase;margin:6px 0 8px;">${esc(s.list.title)}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
-      ${s.list.items.map((i) => `<tr><td style="padding:9px 12px;border-bottom:1px solid ${C.line};font-family:${SANS};font-size:15px;color:${C.ink};"><span style="color:${C.ok};font-weight:bold;">&#10003;</span>&nbsp; ${esc(i)}</td></tr>`).join("")}
+      ${s.list.items.map((i) => `<tr><td style="padding:9px 12px;border-bottom:1px solid ${C.line};font-family:${SANS};font-size:15px;color:${C.ink};"><span style="color:${C.harbor};font-weight:bold;">&#10003;</span>&nbsp; ${esc(i)}</td></tr>`).join("")}
     </table>`);
 
   if (s.facts?.length)
@@ -105,7 +107,7 @@ export function renderEmail(s: Spec): { html: string; text: string } {
       <div style="font-family:${SANS};font-size:12px;letter-spacing:1.5px;font-weight:bold;color:${C.harbor};text-transform:uppercase;margin-bottom:12px;">${esc(s.stepsTitle ?? "What happens next")}</div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       ${s.steps.map((t, i) => `<tr>
-        <td width="40" valign="top" style="padding:0 0 12px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="28" height="28" align="center" style="background:${C.brass};border-radius:14px;color:#ffffff;font-family:${SANS};font-size:14px;font-weight:bold;line-height:28px;">${i + 1}</td></tr></table></td>
+        <td width="40" valign="top" style="padding:0 0 12px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="28" height="28" align="center" style="background:${C.gold};border-radius:14px;color:${C.ink};font-family:${SANS};font-size:14px;font-weight:bold;line-height:28px;">${i + 1}</td></tr></table></td>
         <td valign="top" style="padding:3px 0 12px;font-family:${SANS};font-size:15px;line-height:1.5;color:${C.ink};">${esc(t)}</td></tr>`).join("")}
       </table>
     </td></tr></table>`);
@@ -125,23 +127,26 @@ export function renderEmail(s: Spec): { html: string; text: string } {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(s.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper};"><tr><td align="center" style="padding:24px 12px;">
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 14px rgba(28,43,51,.10);">
-    <tr><td style="background:${C.plate};padding:20px 28px;">
+    <tr><td style="background:#ffffff;padding:16px 28px;border-bottom:1px solid ${C.line};">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-        <td>${wordmark(22)}</td>
-        <td align="right" style="font-family:${SANS};font-size:11px;letter-spacing:1.5px;color:#9FB4BD;text-transform:uppercase;">${team ? "Team alert" : "Buy &middot; Sell &middot; Rent &middot; Finance"}</td>
+        <td>${logo()}</td>
+        <td align="right" style="font-family:${SANS};">
+          <div style="font-size:10px;letter-spacing:1.5px;color:${C.muted};text-transform:uppercase;">${team ? "Team alert" : "Client portal"}</div>
+          <div style="font-size:15px;font-weight:bold;color:${C.harbor};margin-top:2px;">my.<span style="color:${C.gold};">rec</span>.homes</div>
+        </td>
       </tr></table>
     </td></tr>
     <tr><td style="background:${C.harbor};border-top:4px solid ${C.brass};padding:${team ? "26px 28px 24px" : "38px 28px 34px"};">
-      <div style="font-family:${SANS};font-size:12px;letter-spacing:2.5px;font-weight:bold;color:${C.gold};text-transform:uppercase;">${esc(s.eyebrow)}</div>
+      <div style="font-family:${SANS};font-size:12px;letter-spacing:2.5px;font-weight:bold;color:${C.glow};text-transform:uppercase;">${esc(s.eyebrow)}</div>
       <div style="font-family:${SERIF};font-size:${team ? 26 : 34}px;line-height:1.15;font-weight:bold;color:#ffffff;margin-top:10px;">${esc(s.headline)}</div>
-      ${s.sub ? `<div style="font-family:${SANS};font-size:16px;line-height:1.5;color:#CFE3E9;margin-top:12px;">${esc(s.sub)}</div>` : ""}
+      ${s.sub ? `<div style="font-family:${SANS};font-size:16px;line-height:1.5;color:${C.haze};margin-top:12px;">${esc(s.sub)}</div>` : ""}
     </td></tr>
     <tr><td style="padding:30px 30px 26px;font-family:${SANS};">${body.join("")}</td></tr>
     ${s.services && !team ? services() : ""}
     <tr><td style="background:${C.plate};padding:22px 28px;font-family:${SANS};">
       <div>${wordmark(16)}</div>
-      <div style="font-size:12px;line-height:1.6;color:#9FB4BD;margin-top:8px;">Real Estate Connection &middot; Equal Housing Opportunity<br>${team ? "You get these alerts because you're on the Real Estate Connection team." : "Questions? Message your team any time from your portal."}</div>
-      <div style="font-size:12px;margin-top:8px;"><a href="${site()}/privacy" style="color:${C.gold};text-decoration:none;">Privacy</a> &nbsp;&middot;&nbsp; <a href="${site()}/terms" style="color:${C.gold};text-decoration:none;">Terms</a></div>
+      <div style="font-size:12px;line-height:1.6;color:${C.dim};margin-top:8px;">Real Estate Connection &middot; Equal Housing Opportunity<br>${team ? "You get these alerts because you're on the Real Estate Connection team." : "Questions? Message your team any time from your portal."}</div>
+      <div style="font-size:12px;margin-top:8px;"><a href="${site()}/privacy" style="color:${C.glow};text-decoration:none;">Privacy</a> &nbsp;&middot;&nbsp; <a href="${site()}/terms" style="color:${C.glow};text-decoration:none;">Terms</a></div>
     </td></tr>
   </table>
 </td></tr></table>
