@@ -2,9 +2,9 @@
 import { STATES, type Field as F } from "@/lib/framework";
 import PlacePicker from "./PlacePicker";
 
-type Props = { f: F; value: any; onChange: (k: string, v: any) => void; state?: string };
+type Props = { f: F; value: any; onChange: (k: string, v: any) => void; data?: Record<string, any> };
 
-export default function Field({ f, value, onChange, state }: Props) {
+export default function Field({ f, value, onChange, data }: Props) {
   const id = "f_" + f.k;
   const set = (v: any) => onChange(f.k, v);
   const hint = f.hint ? <span className="hint">{f.hint}</span> : null;
@@ -19,10 +19,29 @@ export default function Field({ f, value, onChange, state }: Props) {
   );
 
   switch (f.t) {
+    case "states": {
+      // Older answers held one state as text; keep it as the first pick.
+      const arr: string[] = Array.isArray(value) ? value : value ? [String(value)] : [];
+      return group(
+        <div className="chips">
+          {STATES.map((o) => (
+            <button key={o} type="button" className="chip" aria-pressed={arr.includes(o)}
+              onClick={() => {
+                const on = arr.includes(o);
+                set(on ? arr.filter((x) => x !== o) : [...arr, o]);
+                // Taking a state off also takes its counties and cities off the list.
+                if (on && data && Array.isArray(data.areas)) onChange("areas", data.areas.filter((a: string) => !a.endsWith(`, ${o}`)));
+              }}>{o}</button>
+          ))}
+        </div>
+      );
+    }
     case "places": {
       // Older answers were free text; keep them as one entry so nothing is lost.
       const arr: string[] = Array.isArray(value) ? value : value ? [String(value)] : [];
-      return <PlacePicker id={id} label={f.l} hint={f.hint} state={state ?? ""} value={arr} onChange={(v) => set(v)} />;
+      const sv = data?.state;
+      const states: string[] = Array.isArray(sv) ? sv : sv ? [String(sv)] : [];
+      return <PlacePicker id={id} label={f.l} hint={f.hint} states={states} value={arr} onChange={(v) => set(v)} />;
     }
     case "head":
       return <h3 className="grouphead">{f.l}</h3>;

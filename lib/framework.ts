@@ -3,7 +3,7 @@ import complianceJson from "@/framework/compliance.json";
 
 export type FieldType =
   | "text" | "textarea" | "select" | "state" | "number" | "money"
-  | "zip" | "date" | "seg" | "multi" | "grid" | "head" | "places";
+  | "zip" | "date" | "seg" | "multi" | "grid" | "head" | "places" | "states";
 
 export type Field = {
   k: string; l: string; t?: FieldType; hint?: string; o?: string[];
