@@ -100,11 +100,17 @@ export default function SignIn({ staff = false, next }: { staff?: boolean; next?
         </>
       ) : (
         <>
-          <h1>One place for everything you&apos;re doing with real estate.</h1>
-          <p className="muted">
-            Buying, selling, renting, financing, or listing an investment property. Your information,
-            your documents, and your team, together in one account.
+          <p className="eyebrow">my.rec.homes</p>
+          <h1>Your real estate needs. Your real estate connection.</h1>
+          <p className="lede">
+            REC.Homes can help you buy, sell, rent or finance real estate in Maryland, DC and Virginia.
+            When it comes to your real estate needs, we are your real estate connection.
           </p>
+          <div className="chips-row" aria-hidden="true">
+            <span>Buy</span><span>Sell</span><span>Rent</span><span>Finance</span>
+          </div>
+          <h2 className="getstarted">Get started</h2>
+          <p className="muted small">Enter your email and we&apos;ll send you a simple sign-in code. No password needed.</p>
         </>
       )}
 
