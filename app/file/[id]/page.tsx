@@ -8,6 +8,8 @@ import Documents from "@/components/Documents";
 import Appointments from "@/components/Appointments";
 import Tasks from "@/components/Tasks";
 import CheckinForm from "@/components/CheckinForm";
+import ServiceRequests from "@/components/ServiceRequests";
+import type { Req } from "@/lib/services";
 import { CHECKIN_STATUS } from "@/lib/checkinStatus";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +38,9 @@ export default async function FilePage({ params }: { params: { id: string } }) {
     ]);
 
   if (!file) notFound();
+  const { data: reqs } = await supabase.from("service_requests")
+    .select("id, service, note, status, quote_amount, quote_note, created_at, file_id")
+    .eq("file_id", params.id).order("created_at", { ascending: false });
 
   // Renders under the version this file was opened with, not whatever shipped since.
   const J = JOURNEYS[file.journey] ?? journey(file.journey);
@@ -154,6 +159,10 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       </div>
 
       <div className="card"><Tasks tasks={(tasks ?? []) as any} /></div>
+
+      {file.owner_id === user.id && (
+        <div className="card"><ServiceRequests fileId={file.id} requests={(reqs ?? []) as Req[]} /></div>
+      )}
 
       <div className="card">
         <h2>Your {file.journey === "finance" ? "loan officer" : "agent"}</h2>

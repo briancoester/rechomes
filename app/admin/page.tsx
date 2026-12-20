@@ -34,6 +34,8 @@ export default async function AdminHome({ searchParams }: { searchParams: { view
     .limit(100);
 
   const list = files ?? [];
+  const { count: openRequests } = await supabase.from("service_requests").select("id", { count: "exact", head: true }).in("status", ["new", "quoted", "accepted", "scheduled"]);
+  const { count: newRequests } = await supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "new");
 
   const rows = list.map((f: any) => {
     const J = JOURNEYS[f.journey];
@@ -70,6 +72,11 @@ export default async function AdminHome({ searchParams }: { searchParams: { view
         <h1>Client files</h1>
         <Link className="btn sm" href="/admin/new">+ Add a file</Link>
       </div>
+      <Link href="/admin/requests" className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", textDecoration: "none", color: "inherit", padding: "12px 16px", ...(newRequests ? { borderColor: "var(--warn)" } : {}) }}>
+        <span><b>Service requests</b><span className="muted small" style={{ display: "block" }}>
+          {openRequests ? `${openRequests} open${newRequests ? ` · ${newRequests} waiting for a quote` : ""}` : "None open"}</span></span>
+        <span className="tag">Open</span>
+      </Link>
       <nav className="seg" aria-label="File views" style={{ alignSelf: "flex-start" }}>
         {(Object.keys(VIEWS) as View[]).map((k) => (
           <Link key={k} href={k === "active" ? "/admin" : `/admin?view=${k}`} aria-current={view === k ? "page" : undefined}

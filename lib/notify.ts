@@ -13,8 +13,8 @@ import { signCheckin } from "@/lib/checkinToken";
  * document uploaded, client message, note added, and stage changes.
  */
 
-const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-const office = () => (process.env.OFFICE_EMAIL || "solutions@rec.homes").toLowerCase();
+export const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+export const office = () => (process.env.OFFICE_EMAIL || "solutions@rec.homes").toLowerCase();
 
 type Mail = { to: string; subject: string; text: string; html?: string; replyTo?: string };
 type Ctx = {
@@ -23,11 +23,11 @@ type Ctx = {
   team: string[];
 };
 
-const hi = (n?: string | null) => (n && n !== "Friend" ? n : "there");
+export const hi = (n?: string | null) => (n && n !== "Friend" ? n : "there");
 const nameOf = (o: Ctx["owner"]) => [o.first_name, o.last_name].filter((x) => x && x !== "Friend").join(" ") || o.email;
 const preview = (s: string) => (s.length > 300 ? s.slice(0, 300) + "…" : s);
 
-async function deliver(kind: string, fileId: string | null, m: Mail, throttleMinutes = 0) {
+export async function deliver(kind: string, fileId: string | null, m: Mail, throttleMinutes = 0) {
   try {
     const db = supabaseAdmin();
     if (throttleMinutes) {

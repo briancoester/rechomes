@@ -7,6 +7,7 @@ import { JOURNEYS, journey, fileTitle, money, hasValue } from "@/lib/framework";
 import AdminFilePanel from "@/components/AdminFilePanel";
 import AdminDocuments from "@/components/AdminDocuments";
 import JumpNav from "@/components/JumpNav";
+import RequestRow, { type AdminReq } from "@/components/RequestRow";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,8 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   ]);
 
   if (file.error || !file.data) notFound();
+  const { data: reqRows } = await supabase.from("service_requests")
+    .select("id, service, note, status, quote_amount, quote_note, created_at, file_id").eq("file_id", params.id).order("created_at", { ascending: false });
   const f: any = file.data;
   const J = JOURNEYS[f.journey] ?? journey(f.journey);
   const owner: any = f.profiles;
@@ -99,6 +102,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           { id: "addtask", label: "Add task" },
           { id: "report", label: f.journey === "listing" ? "Rent analysis" : "Value report" },
           { id: "thread", label: "Thread", count: (messages.data ?? []).length },
+          { id: "services", label: "Service requests", count: (reqRows ?? []).length },
           { id: "documents", label: "Documents", count: (docs.data ?? []).length },
           { id: "intake", label: "Intake answers" },
           { id: "activity", label: "Activity" },
@@ -142,6 +146,19 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="card" id="services" style={{ scrollMarginTop: 12 }}>
+        <h2>Service requests</h2>
+        {(reqRows ?? []).length === 0
+          ? <p className="muted">None yet. They appear here when the client taps a service.</p>
+          : <div className="stack" style={{ marginTop: 8 }}>
+              {(reqRows ?? []).map((x: any) => (
+                <RequestRow key={x.id} showClient={false} r={{
+                  ...x, file_number: f.file_number, client: owner?.first_name ?? "", email: owner?.email ?? null, phone: owner?.phone ?? null, address: null,
+                } as AdminReq} />
+              ))}
+            </div>}
       </div>
 
       <div className="card" id="documents" style={{ scrollMarginTop: 12 }}>

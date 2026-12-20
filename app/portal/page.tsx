@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { JOURNEYS, fileTitle } from "@/lib/framework";
 import { GOAL_ORDER, GOAL_TEXT, GoalIcon } from "@/lib/icons";
+import ServiceRequests from "@/components/ServiceRequests";
+import type { Req } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,9 @@ export default async function Portal() {
     .order("created_at", { ascending: false });
 
   const list = files ?? [];
+  const { data: reqs } = await supabase.from("service_requests")
+    .select("id, service, note, status, quote_amount, quote_note, created_at, file_id")
+    .eq("owner_id", user.id).order("created_at", { ascending: false }).limit(30);
 
   return (
     <div className="stack">
@@ -64,6 +69,10 @@ export default async function Portal() {
           </Link>
         ))}
       </div>
+      <div className="card">
+        <ServiceRequests files={list.map((f: any) => ({ id: f.id, label: `${fileTitle(f)} (${f.file_number})` }))} requests={(reqs ?? []) as Req[]} />
+      </div>
+
       <p className="fine">
         Questions? Call <a href="tel:8886948494">888-694-8494</a> or email <a href="mailto:solutions@rec.homes">solutions@rec.homes</a>.
       </p>
