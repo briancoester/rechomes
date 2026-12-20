@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { JOURNEYS, fileTitle } from "@/lib/framework";
 import { reengageDueFiles } from "@/lib/reengage";
+import PipelineList, { type PipeRow } from "@/components/PipelineList";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function AdminHome({ searchParams }: { searchParams: { view
   const { data: files } = await supabase
     .from("files")
     .select(`id, file_number, journey, stage_index, steps_done, status, snoozed_until, lost_reason, data, created_at, updated_at,
-             profiles:owner_id (first_name, last_name, email, phone),
+             profiles:owner_id (first_name, last_name, email, phone, sms_consent),
              assignments!left (role, released_at, profiles:professional_id (first_name, last_name)),
              messages (author_kind, created_at),
              appointments (title, starts_at, status)`)
@@ -97,41 +98,22 @@ export default async function AdminHome({ searchParams }: { searchParams: { view
         </div>
       )}
 
-      {rows.map(({ f, J, assigned, upcoming, flags }) => {
+      <PipelineList view={view} rows={rows.map(({ f, J, assigned, upcoming, flags, urgency }): PipeRow => {
         const owner: any = f.profiles;
         const pro: any = assigned?.profiles;
-        return (
-          <Link key={f.id} className="filecard" href={`/admin/file/${f.id}`}>
-            <span>
-              <span className="n">{f.file_number} · {J.label}</span>
-              <b>{owner?.first_name} {owner?.last_name ?? ""}</b>
-              <span className="sub">
-                {fileTitle(f)} · {f.status === "lost" ? "Lost Client" : J.stages[Math.min(f.stage_index, J.stages.length - 1)][0]}
-              </span>
-              <span className="sub">
-                {pro ? `${pro.first_name} ${pro.last_name ?? ""}` : "No agent assigned"}
-                {upcoming ? ` · ${upcoming.title} ${new Date(upcoming.starts_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : ""}
-              </span>
-              {f.status === "dormant" && f.snoozed_until && (
-                <span className="sub">Wakes {new Date(f.snoozed_until).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
-              )}
-              {f.status === "lost" && f.lost_reason && <span className="sub">{f.lost_reason}</span>}
-              {view === "active" && flags.length > 0 && (
-                <span className="chips" style={{ marginTop: 6 }}>
-                  {flags.map((x) => (
-                    <span key={x} className="tag"
-                      style={x.startsWith("Client waiting") || x === "Unassigned"
-                        ? { color: "var(--warn)", borderColor: "var(--warn)" } : undefined}>
-                      {x}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </span>
-            <span className="tag">Open</span>
-          </Link>
-        );
-      })}
+        return {
+          id: f.id, number: f.file_number, journey: f.journey, journeyLabel: J.label,
+          name: `${owner?.first_name ?? ""} ${owner?.last_name ?? ""}`.trim() || owner?.email || "Client",
+          title: fileTitle(f), stageIndex: Math.min(f.stage_index, J.stages.length - 1),
+          stages: J.stages as [string, string][], status: f.status,
+          email: owner?.email ?? null, phone: owner?.phone ?? null, sms: !!owner?.sms_consent,
+          agent: pro ? `${pro.first_name} ${pro.last_name ?? ""}`.trim() : null,
+          upcoming: upcoming ? `${upcoming.title} ${new Date(upcoming.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : null,
+          flags, urgent: urgency > 0,
+          wakes: f.status === "dormant" && f.snoozed_until ? new Date(f.snoozed_until).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null,
+          lostReason: f.status === "lost" ? f.lost_reason ?? null : null,
+        };
+      })} />
     </div>
   );
 }
