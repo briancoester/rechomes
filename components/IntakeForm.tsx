@@ -85,9 +85,9 @@ export default function IntakeForm({
 
       {rows.map((group, n) => (
         group.length === 1
-          ? <Field key={group[0].k} f={group[0]} value={data[group[0].k]} onChange={onChange} />
+          ? <Field key={group[0].k} f={group[0]} value={data[group[0].k]} onChange={onChange} state={data.state} />
           : <div key={n} className={group.length === 3 ? "row3" : "row"}>
-              {group.map((f) => <Field key={f.k} f={f} value={data[f.k]} onChange={onChange} />)}
+              {group.map((f) => <Field key={f.k} f={f} value={data[f.k]} onChange={onChange} state={data.state} />)}
             </div>
       ))}
 

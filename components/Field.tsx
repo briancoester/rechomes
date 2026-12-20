@@ -1,9 +1,10 @@
 "use client";
 import { STATES, type Field as F } from "@/lib/framework";
+import PlacePicker from "./PlacePicker";
 
-type Props = { f: F; value: any; onChange: (k: string, v: any) => void };
+type Props = { f: F; value: any; onChange: (k: string, v: any) => void; state?: string };
 
-export default function Field({ f, value, onChange }: Props) {
+export default function Field({ f, value, onChange, state }: Props) {
   const id = "f_" + f.k;
   const set = (v: any) => onChange(f.k, v);
   const hint = f.hint ? <span className="hint">{f.hint}</span> : null;
@@ -18,6 +19,11 @@ export default function Field({ f, value, onChange }: Props) {
   );
 
   switch (f.t) {
+    case "places": {
+      // Older answers were free text; keep them as one entry so nothing is lost.
+      const arr: string[] = Array.isArray(value) ? value : value ? [String(value)] : [];
+      return <PlacePicker id={id} label={f.l} hint={f.hint} state={state ?? ""} value={arr} onChange={(v) => set(v)} />;
+    }
     case "head":
       return <h3 className="grouphead">{f.l}</h3>;
     case "textarea":
