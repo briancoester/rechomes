@@ -9,8 +9,8 @@ import { journey, missingFields, visible, type Field as F } from "@/lib/framewor
  * The file is created after screen one, so a client who stops halfway is still a real record.
  */
 export default function IntakeForm({
-  journeyKey, fileId, initialData, startStep,
-}: { journeyKey: string; fileId?: string; initialData?: Record<string, any>; startStep?: number }) {
+  journeyKey, fileId, initialData, startStep, queue = [],
+}: { journeyKey: string; fileId?: string; initialData?: Record<string, any>; startStep?: number; queue?: string[] }) {
   const J = journey(journeyKey);
   const router = useRouter();
   const [data, setData] = useState<Record<string, any>>(initialData ?? {});
@@ -18,6 +18,10 @@ export default function IntakeForm({
   const [id, setId] = useState<string | undefined>(fileId);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // After this file, continue to the next goal the person chose (if any), else open the file.
+  const after = (fid: string | null) =>
+    queue.length ? `/start/${queue[0]}${queue.length > 1 ? `?q=${queue.slice(1).join(",")}` : ""}` : fid ? `/file/${fid}` : "/portal";
 
   const step = J.steps[i];
   const last = i === J.steps.length - 1;
@@ -46,7 +50,7 @@ export default function IntakeForm({
     const savedId = await save();
     setBusy(false);
     if (!savedId) return;
-    if (last) router.push(`/file/${savedId}`);
+    if (last) router.push(after(savedId));
     else { setI(i + 1); window.scrollTo({ top: 0 }); }
   }
 
@@ -54,7 +58,7 @@ export default function IntakeForm({
     setBusy(true);
     const savedId = await save();
     setBusy(false);
-    router.push(savedId ? `/file/${savedId}` : "/portal");
+    router.push(after(savedId));
   }
 
   // Lay half-width fields out two or three to a row, the way the prototype does.
@@ -93,11 +97,11 @@ export default function IntakeForm({
           onClick={() => (i === 0 ? router.push(id ? `/file/${id}` : "/portal") : setI(i - 1))}>
           Back
         </button>
-        <button className="btn" onClick={next} disabled={busy}>{last ? "Done" : "Continue"}</button>
+        <button className="btn" onClick={next} disabled={busy}>{last ? (queue.length ? "Next goal" : "Done") : "Continue"}</button>
       </div>
       {id ? (
         <button className="linkbtn" style={{ display: "block", margin: "12px auto 0" }} onClick={later}>
-          Save and finish later
+          {queue.length ? "Save and go to next goal" : "Save and finish later"}
         </button>
       ) : (
         <p className="disclaim">

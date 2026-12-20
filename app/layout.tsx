@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
@@ -47,7 +47,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </div>
         <footer className="wrap disclaim" style={{ paddingTop: 0 }}>
-          Real Estate Connection · Equal Housing Opportunity · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+          Real Estate Connection · Coester Real Estate Services, LLC · Equal Housing Opportunity
+          {(process.env.NEXT_PUBLIC_PRIVACY_URL || process.env.NEXT_PUBLIC_TERMS_URL) && (
+            <>
+              <br />
+              {process.env.NEXT_PUBLIC_PRIVACY_URL && <a href={process.env.NEXT_PUBLIC_PRIVACY_URL} target="_blank" rel="noopener">Privacy</a>}
+              {process.env.NEXT_PUBLIC_PRIVACY_URL && process.env.NEXT_PUBLIC_TERMS_URL && " · "}
+              {process.env.NEXT_PUBLIC_TERMS_URL && <a href={process.env.NEXT_PUBLIC_TERMS_URL} target="_blank" rel="noopener">Terms</a>}
+            </>
+          )}
         </footer>
       </body>
     </html>

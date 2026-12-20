@@ -10,6 +10,12 @@ export default function Field({ f, value, onChange }: Props) {
   const wrap = (inner: React.ReactNode) => (
     <label className="f" htmlFor={id}>{f.l}{hint}{inner}</label>
   );
+  // Button groups are not a single control, so label them as a group rather than with <label>.
+  const group = (inner: React.ReactNode) => (
+    <div className="f" role="group" aria-labelledby={id + "_l"}>
+      <span id={id + "_l"} style={{ fontWeight: 500 }}>{f.l}</span>{hint}{inner}
+    </div>
+  );
 
   switch (f.t) {
     case "head":
@@ -39,8 +45,8 @@ export default function Field({ f, value, onChange }: Props) {
     case "date":
       return wrap(<input id={id} type="date" value={value ?? ""} onChange={(e) => set(e.target.value)} />);
     case "seg":
-      return wrap(
-        <div className="seg" role="group" style={{ marginTop: 8 }}>
+      return group(
+        <div className="seg" style={{ marginTop: 8, display: "flex" }}>
           {f.o!.map((o) => (
             <button key={o} type="button" aria-pressed={value === o} onClick={() => set(o)}>{o}</button>
           ))}
@@ -48,7 +54,7 @@ export default function Field({ f, value, onChange }: Props) {
       );
     case "multi": {
       const arr: string[] = Array.isArray(value) ? value : [];
-      return wrap(
+      return group(
         <div className="chips">
           {f.o!.map((o) => (
             <button
@@ -63,7 +69,7 @@ export default function Field({ f, value, onChange }: Props) {
       const g: Record<string, string> = value && typeof value === "object" ? value : {};
       return (
         <>
-          <label className="f">{f.l}{hint}</label>
+          <div className="f" id={id + "_l"} style={{ fontWeight: 500 }}>{f.l}{hint}</div>
           {f.rows!.map((r) => (
             <div className="gridrow" key={r}>
               <span>{r}</span>

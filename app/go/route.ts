@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getMe, landingFor } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { notifyNewSignup } from "@/lib/notify";
+import { parseGoals } from "@/lib/icons";
 
 /** One door in: send each person to where they belong. Staff to /admin, clients to /portal. */
 export async function GET(req: NextRequest) {
@@ -20,5 +21,8 @@ export async function GET(req: NextRequest) {
     console.error("welcome step failed", e);
   }
 
+  // New clients arrive with the goals they chose on the get-started page; send them to the welcome step.
+  const goals = parseGoals(new URL(req.url).searchParams.get("goals")).join(",");
+  if (goals && me.role === "client") return NextResponse.redirect(`${origin}/welcome?goals=${goals}`);
   return NextResponse.redirect(`${origin}${landingFor(me.role)}`);
 }

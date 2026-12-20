@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { JOURNEYS, JOURNEY_KEYS, fileTitle } from "@/lib/framework";
+import { JOURNEYS, fileTitle } from "@/lib/framework";
+import { GOAL_ORDER, GOAL_TEXT, GoalIcon } from "@/lib/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -25,15 +26,15 @@ export default async function Portal() {
     <div className="stack">
       {list.length === 0 ? (
         <>
-          <h1>Welcome{profile?.first_name ? `, ${profile.first_name}` : ""}. What can we help with?</h1>
-          <p className="muted">
-            Pick one. You can add more anytime, and each gets its own file with its own documents and updates.
+          <h1>Welcome{profile?.first_name && profile.first_name !== "Friend" ? `, ${profile.first_name}` : ""}.</h1>
+          <p className="lead">
+            Pick a goal below. You can add more anytime, and each gets its own file with its own documents and updates.
           </p>
         </>
       ) : (
         <>
-          <h1>Your files</h1>
-          <p className="muted">Each one has its own stages, documents, and messages.</p>
+          <h1>{profile?.first_name && profile.first_name !== "Friend" ? `Welcome, ${profile.first_name}` : "Your files"}</h1>
+          <p className="lead">Everything you've started with REC, in one place. Each file has its own stages, documents and messages.</p>
         </>
       )}
 
@@ -42,7 +43,7 @@ export default async function Portal() {
         const pct = Math.round((f.steps_done / J.steps.length) * 100);
         const stage = J.stages[Math.min(f.stage_index, J.stages.length - 1)][0];
         return (
-          <Link key={f.id} className="filecard" href={`/file/${f.id}`}>
+          <Link key={f.id} className="filecard" data-j={f.journey} href={`/file/${f.id}`}>
             <span>
               <span className="n">{f.file_number} · {J.label}</span>
               <b>{fileTitle(f)}</b>
@@ -53,17 +54,19 @@ export default async function Portal() {
         );
       })}
 
-      <div className="card">
-        <h2>{list.length ? "Start something new" : "Choose a journey"}</h2>
-        <div className="stack" style={{ marginTop: 12 }}>
-          {JOURNEY_KEYS.map((k) => (
-            <Link key={k} className="filecard" href={`/start/${k}`}>
-              <span><b>{JOURNEYS[k].label}</b><span className="sub">{JOURNEYS[k].sub}</span></span>
-              <span className="tag">Start</span>
-            </Link>
-          ))}
-        </div>
+      <p className="q" id="qNew">{list.length ? "Start another file" : "Choose a goal"}</p>
+      <div className="tiles" role="group" aria-labelledby="qNew">
+        {GOAL_ORDER.map((k) => (
+          <Link key={k} className={"tile" + (GOAL_TEXT[k].accent ? " acc" : "")} href={`/start/${k}`}>
+            <GoalIcon k={k} />
+            <b>{GOAL_TEXT[k].label}</b>
+            <span>{list.some((f: any) => f.journey === k) ? "Start another" : GOAL_TEXT[k].desc}</span>
+          </Link>
+        ))}
       </div>
+      <p className="fine">
+        Questions? Call <a href="tel:8886948494">888-694-8494</a> or email <a href="mailto:solutions@rec.homes">solutions@rec.homes</a>.
+      </p>
     </div>
   );
 }
