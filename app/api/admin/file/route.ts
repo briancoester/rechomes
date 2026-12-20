@@ -20,6 +20,63 @@ export async function POST(req: Request) {
   const { fileId, action, payload } = await req.json();
   const admin = supabaseAdmin();
 
+  const name = async () => {
+    const { data: p } = await supabase.from("profiles").select("first_name, last_name").eq("id", user.id).single();
+    return [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "Team";
+  };
+  // These actions all start from a file this person is allowed to see (RLS decides).
+  if (["lost", "snooze", "reopen", "delete"].includes(action)) {
+    const { data: file } = await supabase.from("files").select("id, file_number, status").eq("id", fileId).single();
+    if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
+    const by = await name();
+
+    if (action === "lost") {
+      const reason = String(payload?.reason ?? "").trim().slice(0, 500);
+      const { error } = await admin.from("files").update({
+        status: "lost", lost_at: new Date().toISOString(), lost_reason: reason || null, snoozed_until: null,
+      }).eq("id", fileId);
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      await logEvent({ fileId, profileId: user.id, actor: "professional", type: "file.lost", payload: { reason } });
+      await notify("file_lost", fileId, { body: reason, by });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "snooze") {
+      const until = new Date(Date.now() + 90 * 86_400_000);
+      const { error } = await admin.from("files").update({
+        status: "dormant", snoozed_at: new Date().toISOString(), snoozed_until: until.toISOString(), reengaged_at: null,
+      }).eq("id", fileId);
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      await logEvent({ fileId, profileId: user.id, actor: "professional", type: "file.snoozed", payload: { until: until.toISOString() } });
+      await notify("file_snoozed", fileId, { by, title: until.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "reopen") {
+      const { error } = await admin.from("files").update({
+        status: "active", snoozed_until: null, lost_at: null, lost_reason: null,
+      }).eq("id", fileId);
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      await logEvent({ fileId, profileId: user.id, actor: "professional", type: "file.reopened" });
+      return NextResponse.json({ ok: true });
+    }
+
+    // delete: office only, and the file number must be typed back
+    if (!["staff", "admin"].includes(me.role))
+      return NextResponse.json({ error: "Only office staff can delete a file." }, { status: 403 });
+    if (String(payload?.confirm ?? "").trim().toUpperCase() !== String(file.file_number).toUpperCase())
+      return NextResponse.json({ error: "Type the file number exactly to confirm." }, { status: 400 });
+    const { data: docs } = await admin.from("documents").select("storage_path").eq("file_id", fileId);
+    const paths = (docs ?? []).map((d: any) => d.storage_path).filter(Boolean);
+    if (paths.length) await admin.storage.from("documents").remove(paths);
+    // Logged first: events keep their row (file link is cleared) so the audit trail survives.
+    await logEvent({ fileId, profileId: user.id, actor: "professional", type: "file.deleted",
+      payload: { file_number: file.file_number, documents_removed: paths.length } });
+    const { error } = await admin.from("files").delete().eq("id", fileId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ ok: true, deleted: true });
+  }
+
   if (action === "stage") {
     const { data: file } = await supabase
       .from("files").select("journey, stage_index").eq("id", fileId).single();

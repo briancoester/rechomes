@@ -9,7 +9,7 @@ import AdminFilePanel from "@/components/AdminFilePanel";
 export const dynamic = "force-dynamic";
 
 export default async function AdminFile({ params }: { params: { id: string } }) {
-  await requireStaff();
+  const me = await requireStaff();
   const supabase = supabaseServer();
 
   const [file, messages, notes, appts, docs, tasks, report, assignment, pros, events] = await Promise.all([
@@ -58,12 +58,20 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
       <div className="card">
         <span className="n muted small">{f.file_number} · {J.label}</span>
         <h1 style={{ marginTop: 4 }}>{owner?.first_name} {owner?.last_name ?? ""}</h1>
+        {f.status !== "active" && (
+          <p style={{ margin: "6px 0 0" }}>
+            <span className="tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>
+              {f.status === "lost" ? "Lost Client" : f.snoozed_until
+                ? `Snoozed until ${new Date(f.snoozed_until).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : f.status}
+            </span>
+          </p>
+        )}
         <p className="muted" style={{ margin: "4px 0 0" }}>
           {owner?.email}{owner?.phone ? ` · ${owner.phone}` : ""}
           {owner?.sms_consent ? " · texts OK" : " · no text consent"}
         </p>
         <p className="muted small">
-          {fileTitle(f)} · {J.stages[Math.min(f.stage_index, J.stages.length - 1)][0]} ·
+          {fileTitle(f)} · {f.status === "lost" ? "Lost Client" : J.stages[Math.min(f.stage_index, J.stages.length - 1)][0]} ·
           profile {Math.round(f.steps_done / J.steps.length * 100)}% ·
           {(docs.data ?? []).length} document{(docs.data ?? []).length === 1 ? "" : "s"}
         </p>
@@ -88,6 +96,10 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         pros={(pros.data ?? []) as any}
         appts={(appts.data ?? []) as any}
         notes={(notes.data ?? []) as any}
+        status={f.status}
+        snoozedUntil={f.snoozed_until ?? null}
+        fileNumber={f.file_number}
+        canDelete={["staff", "admin"].includes(me.role)}
       />
 
       <div className="card">

@@ -85,7 +85,7 @@ const toTeam = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0)
 export type Kind =
   | "file_opened" | "intake_complete" | "document_uploaded_by_client" | "document_uploaded_by_team"
   | "client_message" | "team_message" | "stage_changed" | "appointment_confirmed"
-  | "note_added" | "file_updated";
+  | "note_added" | "file_updated" | "file_lost" | "file_snoozed" | "snooze_ended";
 
 export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string; author?: string; step?: string; progress?: string; by?: string } = {}) {
   try {
@@ -183,6 +183,37 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
         await toTeam(c, "stage_alert", `Stage changed: ${c.number} is now ${extra.stage}`, {
           preheader: `${c.number} moved to ${extra.stage}.`, eyebrow: "File updated", headline: `${c.number} moved to ${extra.stage}`,
           facts: [["Client", who], ["Goal", c.goal], ["New stage", extra.stage ?? ""], ["Changed by", extra.by ?? "Team"], ["File", c.number]],
+        });
+        break;
+
+      case "file_lost":
+        await toTeam(c, kind, `File marked Lost Client: ${c.number} (${who})`, {
+          preheader: `${c.number} was marked Lost Client.`, eyebrow: "Lost client", headline: `${c.number} marked Lost Client`,
+          facts: [["Client", who], ["Email", c.owner.email], ["Goal", c.goal], ["Marked by", extra.by ?? "Team"], ["Reason", extra.body || "Not given"], ["File", c.number]],
+        });
+        break;
+
+      case "file_snoozed":
+        await toTeam(c, kind, `File snoozed 90 days: ${c.number} (${who})`, {
+          preheader: `${c.number} is snoozed until ${extra.title}.`, eyebrow: "Snoozed", headline: `${c.number} snoozed for 90 days`,
+          paragraphs: ["We'll email you and the client again when the snooze ends."],
+          facts: [["Client", who], ["Goal", c.goal], ["Snoozed by", extra.by ?? "Team"], ["Wakes up", extra.title ?? ""], ["File", c.number]],
+        });
+        break;
+
+      case "snooze_ended":
+        await toClient(c, kind, `Still thinking about ${c.goal.toLowerCase()}? We're here`, {
+          preheader: "Whenever you're ready, we can pick up right where we left off.",
+          eyebrow: "Checking in",
+          headline: "Ready to pick this back up?",
+          greeting,
+          paragraphs: [`A few months ago you asked us to pause your ${c.goal.toLowerCase()} file. Plans change and markets move, so we wanted to check in. Everything is saved exactly as you left it, and your team is ready when you are.`, "Reply in your file or tap below. It takes a minute to get moving again."],
+          cta: { label: "Open my file", url: fileUrl(c) },
+        }, 0, true);
+        await toTeam(c, kind, `Re-engage: ${who}'s snooze ended (${c.number})`, {
+          preheader: `${who}'s 90-day snooze is over. Time to reach out.`, eyebrow: "Re-engage", headline: `${who} is back on your list`,
+          paragraphs: ["The 90-day snooze ended and the file is active again. The client was emailed. Follow up personally."],
+          facts: [["Client", who], ["Email", c.owner.email], ["Goal", c.goal], ["File", c.number]],
         });
         break;
 

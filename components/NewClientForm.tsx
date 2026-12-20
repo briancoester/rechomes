@@ -61,7 +61,7 @@ export default function NewClientForm() {
 
   return (
     <div className="stack">
-      <h1>Set up a client</h1>
+      <h1>Add a file</h1>
       <p className="muted">
         We create their account, open a file if you pick a journey, and email them a link that
         signs them straight in. No password for them to create.

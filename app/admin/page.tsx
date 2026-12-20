@@ -2,25 +2,33 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { JOURNEYS, fileTitle } from "@/lib/framework";
+import { reengageDueFiles } from "@/lib/reengage";
 
 export const dynamic = "force-dynamic";
 
 const DAY = 86_400_000;
 const ago = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / DAY);
 
-export default async function AdminHome() {
+const VIEWS = { active: "Active", snoozed: "Snoozed", lost: "Lost" } as const;
+type View = keyof typeof VIEWS;
+
+export default async function AdminHome({ searchParams }: { searchParams: { view?: string } }) {
   const me = await requireStaff();
   const supabase = supabaseServer();
+  const view: View = searchParams.view === "snoozed" || searchParams.view === "lost" ? searchParams.view : "active";
+
+  // Backstop for the daily job: anyone whose snooze has ended wakes up the next time the office looks.
+  try { await reengageDueFiles(); } catch (e) { console.error("reengage sweep failed", e); }
 
   // RLS does the scoping: office sees everything, an agent sees only assigned files.
   const { data: files } = await supabase
     .from("files")
-    .select(`id, file_number, journey, stage_index, steps_done, status, data, created_at, updated_at,
+    .select(`id, file_number, journey, stage_index, steps_done, status, snoozed_until, lost_reason, data, created_at, updated_at,
              profiles:owner_id (first_name, last_name, email, phone),
              assignments!left (role, released_at, profiles:professional_id (first_name, last_name)),
              messages (author_kind, created_at),
              appointments (title, starts_at, status)`)
-    .neq("status", "lost")
+    .in("status", view === "active" ? ["active", "won"] : view === "snoozed" ? ["dormant"] : ["lost"])
     .order("updated_at", { ascending: false })
     .limit(100);
 
@@ -59,18 +67,33 @@ export default async function AdminHome() {
     <div className="stack">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
         <h1>Client files</h1>
-        <Link className="btn sm" href="/admin/new">Set up a client</Link>
+        <Link className="btn sm" href="/admin/new">+ Add a file</Link>
       </div>
+      <nav className="seg" aria-label="File views" style={{ alignSelf: "flex-start" }}>
+        {(Object.keys(VIEWS) as View[]).map((k) => (
+          <Link key={k} href={k === "active" ? "/admin" : `/admin?view=${k}`} aria-current={view === k ? "page" : undefined}
+            style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "8px 14px", textDecoration: "none",
+              color: view === k ? "var(--harbor)" : "var(--ink)", background: view === k ? "var(--harbor-soft)" : "none",
+              fontWeight: view === k ? 600 : 400, borderLeft: k === "active" ? 0 : "1px solid var(--line)" }}>
+            {VIEWS[k]}
+          </Link>
+        ))}
+      </nav>
       <p className="muted small">
-        {me.first_name}, you have {rows.length} active file{rows.length === 1 ? "" : "s"}
-        {needsAttention.length ? ` · ${needsAttention.length} need attention` : " · all current"}.
+        {view === "active"
+          ? <>{me.first_name}, you have {rows.length} active file{rows.length === 1 ? "" : "s"}
+              {needsAttention.length ? ` · ${needsAttention.length} need attention` : " · all current"}.</>
+          : view === "snoozed"
+            ? <>{rows.length} snoozed file{rows.length === 1 ? "" : "s"}. Each wakes up after 90 days, and we email the client and the office.</>
+            : <>{rows.length} file{rows.length === 1 ? "" : "s"} marked Lost Client.</>}
       </p>
 
       {rows.length === 0 && (
         <div className="card">
-          <h2>No files yet</h2>
-          <p className="muted">Set up your first client and we&apos;ll email them a link to their portal.</p>
-          <Link className="btn" href="/admin/new" style={{ marginTop: 12 }}>Set up a client</Link>
+          <h2>{view === "active" ? "No files yet" : view === "snoozed" ? "Nothing snoozed" : "No lost files"}</h2>
+          {view === "active" && <>
+            <p className="muted">Add your first file and we&apos;ll email the client a link to their portal.</p>
+            <Link className="btn" href="/admin/new" style={{ marginTop: 12 }}>+ Add a file</Link></>}
         </div>
       )}
 
@@ -83,13 +106,17 @@ export default async function AdminHome() {
               <span className="n">{f.file_number} · {J.label}</span>
               <b>{owner?.first_name} {owner?.last_name ?? ""}</b>
               <span className="sub">
-                {fileTitle(f)} · {J.stages[Math.min(f.stage_index, J.stages.length - 1)][0]}
+                {fileTitle(f)} · {f.status === "lost" ? "Lost Client" : J.stages[Math.min(f.stage_index, J.stages.length - 1)][0]}
               </span>
               <span className="sub">
                 {pro ? `${pro.first_name} ${pro.last_name ?? ""}` : "No agent assigned"}
                 {upcoming ? ` · ${upcoming.title} ${new Date(upcoming.starts_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : ""}
               </span>
-              {flags.length > 0 && (
+              {f.status === "dormant" && f.snoozed_until && (
+                <span className="sub">Wakes {new Date(f.snoozed_until).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
+              )}
+              {f.status === "lost" && f.lost_reason && <span className="sub">{f.lost_reason}</span>}
+              {view === "active" && flags.length > 0 && (
                 <span className="chips" style={{ marginTop: 6 }}>
                   {flags.map((x) => (
                     <span key={x} className="tag"

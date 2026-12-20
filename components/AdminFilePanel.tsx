@@ -8,10 +8,11 @@ type Appt = { id: string; title: string; kind: string; starts_at: string; locati
 type Note = { id: string; body: string; created_at: string; profiles: any };
 
 export default function AdminFilePanel({
-  fileId, stages, stageIndex, journeyKey, pros, appts, notes,
+  fileId, stages, stageIndex, journeyKey, pros, appts, notes, status, snoozedUntil, fileNumber, canDelete,
 }: {
   fileId: string; stages: [string, string][]; stageIndex: number; journeyKey: string;
   pros: Pro[]; appts: Appt[]; notes: Note[];
+  status: string; snoozedUntil: string | null; fileNumber: string; canDelete: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
@@ -19,8 +20,11 @@ export default function AdminFilePanel({
 
   const [msg, setMsg] = useState("");
   const [note, setNote] = useState("");
-  const [stage, setStage] = useState(String(stageIndex));
+  const [stage, setStage] = useState(status === "lost" ? "lost" : String(stageIndex));
   const [task, setTask] = useState("");
+  const [lostReason, setLostReason] = useState("");
+  const [confirmDel, setConfirmDel] = useState("");
+  const [delOpen, setDelOpen] = useState(false);
   const [assignee, setAssignee] = useState("");
   const [assignRole, setAssignRole] = useState("agent");
   const [rep, setRep] = useState({ low: "", high: "", narrative: "" });
@@ -164,16 +168,78 @@ export default function AdminFilePanel({
 
       <div className="card">
         <h2>Stage</h2>
-        <p className="muted small">Moving the stage posts an update in their thread.</p>
-        <select value={stage} onChange={(e) => setStage(e.target.value)}>
+        <p className="muted small">Moving the stage posts an update in their thread. Choose Lost Client to close the file out.</p>
+        <select value={stage} onChange={(e) => setStage(e.target.value)} aria-label="Stage">
           {stages.map((s, i) => <option key={s[0]} value={i}>{i + 1}. {s[0]}</option>)}
+          <option value="lost">Lost Client</option>
         </select>
+        {stage === "lost" && (
+          <label className="f">Why was it lost? <span className="hint">Optional. Goes in the office alert, never to the client.</span>
+            <textarea value={lostReason} onChange={(e) => setLostReason(e.target.value)} placeholder="Went with another agent, stopped responding, not buying anymore" />
+          </label>
+        )}
         <div className="actions" style={{ marginTop: 10 }}>
-          <button className="btn ghost" disabled={Number(stage) === stageIndex || busy === "stage"}
-            onClick={() => act("stage", { stageIndex: Number(stage) }, "stage")}>
-            {busy === "stage" ? "Updating…" : "Update stage"}
-          </button>
+          {stage === "lost" ? (
+            <button className="btn" disabled={status === "lost" || busy === "lost"}
+              onClick={() => act("lost", { reason: lostReason }, "lost")}>
+              {status === "lost" ? "Already marked Lost Client" : busy === "lost" ? "Saving…" : "Mark as Lost Client"}
+            </button>
+          ) : (
+            <button className="btn ghost" disabled={(Number(stage) === stageIndex && status !== "lost") || busy === "stage"}
+              onClick={async () => {
+                if (status === "lost" && !(await act("reopen", {}, "stage"))) return;
+                if (Number(stage) !== stageIndex) await act("stage", { stageIndex: Number(stage) }, "stage");
+              }}>
+              {busy === "stage" ? "Updating…" : status === "lost" ? "Reopen at this stage" : "Update stage"}
+            </button>
+          )}
         </div>
+      </div>
+
+      <div className="card">
+        <h2>File status</h2>
+        <p className="muted small">
+          {status === "lost" ? "This file is marked Lost Client."
+            : status === "dormant" && snoozedUntil
+              ? `Snoozed until ${new Date(snoozedUntil).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}. We'll email the client and solutions@rec.homes then.`
+              : "Active. Snooze it if the client needs time. After 90 days we email them and the office to re-engage."}
+        </p>
+        <div className="actions" style={{ marginTop: 10, flexWrap: "wrap" }}>
+          {status === "active" && (
+            <button className="btn ghost" disabled={busy === "snooze"} onClick={() => act("snooze", {}, "snooze")}>
+              {busy === "snooze" ? "Snoozing…" : "Snooze 90 days"}
+            </button>
+          )}
+          {status !== "active" && (
+            <button className="btn ghost" disabled={busy === "reopen"} onClick={() => act("reopen", {}, "reopen")}>
+              {busy === "reopen" ? "Reopening…" : "Reopen file"}
+            </button>
+          )}
+        </div>
+        {canDelete && (
+          <div style={{ marginTop: 18, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
+            {!delOpen ? (
+              <button className="linkbtn" style={{ color: "var(--warn)", paddingLeft: 0 }} onClick={() => setDelOpen(true)}>Delete this file…</button>
+            ) : (
+              <>
+                <p className="small" style={{ color: "var(--warn)" }}>
+                  This permanently deletes {fileNumber} with its documents, messages, notes and tasks. It can&apos;t be undone.
+                  To keep the client on record, use Lost Client instead.
+                </p>
+                <label className="f">Type {fileNumber} to confirm
+                  <input value={confirmDel} onChange={(e) => setConfirmDel(e.target.value)} autoComplete="off" /></label>
+                <div className="actions" style={{ marginTop: 10 }}>
+                  <button className="btn ghost sm" onClick={() => { setDelOpen(false); setConfirmDel(""); }}>Cancel</button>
+                  <button className="btn sm" style={{ background: "#B33A3A" }}
+                    disabled={confirmDel.trim().toUpperCase() !== fileNumber.toUpperCase() || busy === "delete"}
+                    onClick={async () => { if (await act("delete", { confirm: confirmDel }, "delete")) router.push("/admin"); }}>
+                    {busy === "delete" ? "Deleting…" : "Delete forever"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="card">
