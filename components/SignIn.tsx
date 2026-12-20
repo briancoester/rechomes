@@ -68,7 +68,7 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
   useEffect(() => {
     if (staff) return;
     const merged = parseGoals([...(start ? [start] : []), ...(store.get<string[]>("rec_picked") || [])].join(","));
-    if (merged.length) setPicked(merged);
+    if (merged.length) setPicked([merged[0]]);
     const e = store.get<string>("rec_email"); if (e) setReturnEmail(e);
     attribution();
   }, [staff, start]);
@@ -83,8 +83,9 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
 
   const go = (v: View) => { setErr(NOERR); setView(v); window.scrollTo({ top: 0 }); };
 
+  // One goal to start. More can be added from the portal once the first file is open.
   function toggle(g: Goal) {
-    const n = picked.includes(g) ? picked.filter((x) => x !== g) : GOAL_ORDER.filter((x) => x === g || picked.includes(x));
+    const n: Goal[] = picked.length === 1 && picked[0] === g ? [] : [g];
     setPicked(n); store.set("rec_picked", n); setErr((e) => ({ ...e, goal: "" }));
   }
 
@@ -132,7 +133,7 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
 
   /* Track A, screen 1: goals chosen */
   function chooseDone() {
-    if (!picked.length) { setErr({ ...NOERR, goal: "Choose at least one so we know what to set up." }); return firstTile.current?.focus(); }
+    if (!picked.length) { setErr({ ...NOERR, goal: "Choose one so we know what to set up." }); return firstTile.current?.focus(); }
     store.set("rec_picked", picked); setTrack("new"); go("details");
   }
 
@@ -233,7 +234,7 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
         <Steps at={2} />
         <h1 ref={heading} tabIndex={-1}>Tell us about you</h1>
         <p className="lead">
-          You&apos;re opening {picked.length > 1 ? "files" : "a file"} to{" "}
+          You&apos;re opening a file to{" "}
           <b>{picked.map((g) => GOAL_TEXT[g].label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")}</b>.{" "}
           <button className="linkbtn" type="button" onClick={() => go("home")}>Change</button>
         </p>
@@ -285,7 +286,7 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
 
       <section className="card track" aria-labelledby="h-new">
         <h2 id="h-new">New here? Get started</h2>
-        <p className="muted small">What would you like to do? Choose all that apply. We&apos;ll open a file for each.</p>
+        <p className="muted small">What would you like to do first? Choose one. You can add more anytime.</p>
         <div className="tiles" role="group" aria-labelledby="h-new">
           {GOAL_ORDER.map((g, i) => (
             <button key={g} ref={i === 0 ? firstTile : undefined} type="button"
