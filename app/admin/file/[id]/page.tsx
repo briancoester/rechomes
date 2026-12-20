@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { displayPhone } from "@/lib/phone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -72,7 +73,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           </p>
         )}
         <p className="muted" style={{ margin: "4px 0 0" }}>
-          {owner?.email}{owner?.phone ? ` · ${owner.phone}` : ""}
+          {owner?.email}{owner?.phone ? ` · ${displayPhone(owner.phone)}` : ""}
           {owner?.sms_consent ? " · texts OK" : " · no text consent"}
         </p>
         <p className="muted small">

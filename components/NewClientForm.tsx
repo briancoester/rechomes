@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { formatPhoneInput } from "@/lib/phone";
 import { useRouter } from "next/navigation";
 import { JOURNEYS, JOURNEY_KEYS } from "@/lib/framework";
 
@@ -74,7 +75,7 @@ export default function NewClientForm() {
       <label className="f">Email<span className="hint">Where the invite goes, and how they sign in</span>
         <input type="email" value={f.email} onChange={(e) => set("email", e.target.value)} /></label>
       <label className="f">Mobile phone
-        <input type="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} /></label>
+        <input type="tel" inputMode="tel" autoComplete="tel" placeholder="(301) 555-0123" value={f.phone} onChange={(e) => set("phone", formatPhoneInput(e.target.value))} /></label>
 
       <label className="f">Journey<span className="hint">Opens the file now. Leave blank and they choose themselves.</span>
         <select value={f.journey} onChange={(e) => set("journey", e.target.value)}>

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { formatPhoneInput } from "@/lib/phone";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SMS_TEXT, clearPendingSignup, phoneDigits, phoneOk, readPendingSignup } from "@/lib/consent";
@@ -32,7 +33,7 @@ export default function ProfileStep({ dest, total }: { dest: string; total: numb
     const p = readPendingSignup();
     clearPendingSignup();
     if (!p) { setAuto(false); return; }
-    setV({ first: p.first, last: p.last, phone: p.phone, sms: p.sms });
+    setV({ first: p.first, last: p.last, phone: formatPhoneInput(p.phone), sms: p.sms });
     persist(p).then((m) => { if (!m) router.push(dest); else { setAuto(false); setErr(m); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -74,7 +75,7 @@ export default function ProfileStep({ dest, total }: { dest: string; total: numb
         </div>
         <label className="f" htmlFor="p_phone">Mobile phone <span className="hint">Optional</span>
           <input id="p_phone" ref={refs.phone} className={bad === "phone" ? "bad" : ""} type="tel" inputMode="tel" autoComplete="tel"
-            placeholder="(301) 555-0123" value={v.phone} onChange={(e) => set("phone", e.target.value)} />
+            placeholder="(301) 555-0123" value={v.phone} onChange={(e) => set("phone", formatPhoneInput(e.target.value))} />
         </label>
         {digits.length > 0 && (
           <label className="check">

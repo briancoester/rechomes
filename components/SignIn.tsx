@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { formatPhoneInput } from "@/lib/phone";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { GOAL_ORDER, GOAL_TEXT, GoalIcon, parseGoals, type Goal } from "@/lib/icons";
 import { SMS_TEXT, SIGNUP_KEY, phoneDigits, phoneOk } from "@/lib/consent";
@@ -267,7 +268,7 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
           </label>
           <label className="f" htmlFor="p_phone">Mobile phone <span className="hint">Optional</span>
             <input id="p_phone" ref={r.phone} className={err.phone ? "bad" : ""} type="tel" inputMode="tel" autoComplete="tel" placeholder="(301) 555-0123"
-              value={me.phone} onChange={(e) => { setMe({ ...me, phone: e.target.value }); setErr((x) => ({ ...x, phone: "" })); }} />
+              value={me.phone} onChange={(e) => { setMe({ ...me, phone: formatPhoneInput(e.target.value) }); setErr((x) => ({ ...x, phone: "" })); }} />
             <span className="err" role="alert" style={{ display: "block" }}>{err.phone}</span>
           </label>
           {phoneDigits(me.phone).length > 0 && (

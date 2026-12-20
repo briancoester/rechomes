@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { displayPhone } from "@/lib/phone";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -168,7 +169,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         <h2>Your {file.journey === "finance" ? "loan officer" : "agent"}</h2>
         <p className="muted" style={{ marginTop: 6 }}>
           {pro
-            ? `${pro.first_name} ${pro.last_name ?? ""} · ${pro.phone ?? ""} · ${pro.email ?? ""}`
+            ? `${pro.first_name} ${pro.last_name ?? ""} · ${displayPhone(pro.phone)} · ${pro.email ?? ""}`
             : "Being assigned now. We'll reach out with the introduction, usually the same business day."}
         </p>
       </div>

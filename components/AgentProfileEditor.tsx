@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { formatPhoneInput } from "@/lib/phone";
 import { useRouter } from "next/navigation";
 
 export type EditorProfile = {
@@ -33,7 +34,7 @@ export default function AgentProfileEditor({ p, site, photo }: { p: EditorProfil
     brokerage: p.brokerage ?? "Real Estate Connection", license_number: p.license_number ?? "",
     service_areas: p.service_areas.join(", "), specialties: p.specialties.join(", "), languages: p.languages.join(", "),
     years_experience: p.years_experience == null ? "" : String(p.years_experience),
-    public_phone: p.public_phone ?? "", public_email: p.public_email ?? "", social: p.social ?? {},
+    public_phone: formatPhoneInput(p.public_phone ?? ""), public_email: p.public_email ?? "", social: p.social ?? {},
   });
   const [img, setImg] = useState(photo);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -162,7 +163,7 @@ export default function AgentProfileEditor({ p, site, photo }: { p: EditorProfil
         <h2 style={{ margin: 0 }}>Contact and credentials</h2>
         <p className="muted small" style={{ margin: 0 }}>Only what you enter here is shown publicly. Your sign-in email and personal phone stay private.</p>
         <div className="row">
-          <label className="f">Public phone<input type="tel" inputMode="tel" value={v.public_phone} onChange={(e) => set("public_phone", e.target.value)} placeholder="(301) 555-0123" /></label>
+          <label className="f">Public phone<input type="tel" inputMode="tel" value={v.public_phone} onChange={(e) => set("public_phone", formatPhoneInput(e.target.value))} placeholder="(301) 555-0123" /></label>
           <label className="f">Public email<input type="email" value={v.public_email} onChange={(e) => set("public_email", e.target.value)} /></label>
         </div>
         <div className="row">
