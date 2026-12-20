@@ -113,6 +113,7 @@ export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
                 <div>
                   <b>{name}</b>{isOwner && " · Owner"}{isMe && " · You"}{!m.active && " · Deactivated"}
                   <div className="muted small">{m.email}{m.title ? ` · ${m.title}` : ""}{m.license_number ? ` · Lic. ${m.license_number}` : ""}</div>
+                  <a className="small" href={`/admin/profile?for=${m.id}`}>Edit agent page</a>
                 </div>
                 {!isOwner && !isMe && (
                   <div className="actions">

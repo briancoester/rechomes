@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { getMe, isStaffRole } from "@/lib/auth";
 
 export const metadata: Metadata = {
+  metadataBase: new URL((process.env.NEXT_PUBLIC_SITE_URL || "https://my.rec.homes").replace(/\/$/, "")),
   title: "My.REC.Homes",
   description: "Your real estate journey, in one place. Real Estate Connection.",
 };
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {isStaffRole(me.role) && (
                   <>
                     <Link className="linkbtn" href="/admin">Files</Link>
+                    <Link className="linkbtn" href="/admin/profile">My page</Link>
                     {me.role === "admin" && <Link className="linkbtn" href="/admin/team">Team</Link>}
                     <Link className="linkbtn" href="/portal">My portal</Link>
                   </>

@@ -246,7 +246,7 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
 }
 
 /** First sign-in of a new client: welcome them and tell the office. */
-export async function notifyNewSignup(p: { id: string; email: string; first_name?: string | null; goals?: string[] }) {
+export async function notifyNewSignup(p: { id: string; email: string; first_name?: string | null; goals?: string[]; agent?: { first_name: string; last_name: string | null; email: string } | null }) {
   try {
     const w = renderEmail({
       preheader: "Your account is ready. Here's how to get started.",
@@ -254,7 +254,9 @@ export async function notifyNewSignup(p: { id: string; email: string; first_name
       headline: "Let's get you home.",
       sub: "Buying, selling, renting or financing, it all lives here now.",
       greeting: `Hi ${hi(p.first_name)},`,
-      paragraphs: ["Your My.REC.Homes account is ready. This is where you'll set your goals, work side by side with an expert agent, share documents securely, and see every step as it happens."],
+      paragraphs: [p.agent
+        ? `Your My.REC.Homes account is ready, and ${[p.agent.first_name, p.agent.last_name].filter(Boolean).join(" ")} will be your agent. This is where you'll set your goals, share documents securely, and see every step as it happens.`
+        : "Your My.REC.Homes account is ready. This is where you'll set your goals, work side by side with an expert agent, share documents securely, and see every step as it happens."],
       stepsTitle: "Three steps to get moving",
       steps: ["Pick your goal below: buy, sell, rent, or finance.", "Answer a few questions. It takes about five minutes.", "We match you with an agent and your file comes to life."],
       cta: { label: "Start my journey", url: `${site()}/portal` },
@@ -264,9 +266,16 @@ export async function notifyNewSignup(p: { id: string; email: string; first_name
 
     const a = renderEmail({
       audience: "team", preheader: `${p.email} created an account.`, eyebrow: "New signup", headline: "A new client just signed up",
-      facts: [["Email", p.email], ...(p.goals?.length ? [["Interested in", p.goals.join(", ")] as [string, string]] : [])], cta: { label: "Open the admin", url: `${site()}/admin` },
+      facts: [["Email", p.email], ...(p.agent ? [["Came from", `${[p.agent.first_name, p.agent.last_name].filter(Boolean).join(" ")}'s page`] as [string, string]] : []), ...(p.goals?.length ? [["Interested in", p.goals.join(", ")] as [string, string]] : [])], cta: { label: "Open the admin", url: `${site()}/admin` },
     });
     await deliver("signup_alert", null, { to: office(), subject: `New signup: ${p.email}`, text: a.text, html: a.html });
+    if (p.agent?.email && p.agent.email.toLowerCase() !== office()) {
+      const g = renderEmail({
+        audience: "team", preheader: `${p.email} signed up through your page.`, eyebrow: "New client", headline: "Someone signed up through your page",
+        facts: [["Email", p.email], ...(p.goals?.length ? [["Interested in", p.goals.join(", ")] as [string, string]] : [])], cta: { label: "Open my files", url: `${site()}/admin` },
+      });
+      await deliver("agent_lead", null, { to: p.agent.email.toLowerCase(), subject: `New client from your page: ${p.email}`, text: g.text, html: g.html });
+    }
   } catch (e) {
     console.error("signup notify error", e);
   }

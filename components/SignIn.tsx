@@ -39,7 +39,10 @@ type View = "home" | "details" | "code";
 type Track = "new" | "returning";
 const NOERR = { goal: "", email: "", first: "", last: "", phone: "", code: "" };
 
-export default function SignIn({ staff = false, next, start }: { staff?: boolean; next?: string; start?: string }) {
+export type AgentRef = { slug: string; name: string; first: string };
+
+export default function SignIn({ staff = false, next, start, agent }: { staff?: boolean; next?: string; start?: string; agent?: AgentRef }) {
+  const H = (agent ? "h2" : "h1") as "h1";
   const [view, setView] = useState<View>("home");
   const [track, setTrack] = useState<Track>("new");
   const [email, setEmail] = useState("");
@@ -62,16 +65,18 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/go";
   const goalsParam = picked.join(",");
   // New people go to the welcome step with their goals; people signing in just go where they belong.
-  const landing = !staff && track === "new" && goalsParam ? `/go?goals=${goalsParam}` : safeNext;
+  const goUrl = `/go?goals=${goalsParam}${agent ? `&agent=${encodeURIComponent(agent.slug)}` : ""}`;
+  const landing = !staff && track === "new" && goalsParam ? goUrl : safeNext;
 
   // Restore choices: a deep link (?start=sell) wins, then anything saved on this device.
   useEffect(() => {
     if (staff) return;
-    const merged = parseGoals([...(start ? [start] : []), ...(store.get<string[]>("rec_picked") || [])].join(","));
+    const fromUrl = agent ? new URLSearchParams(window.location.search).get("start") : null;
+    const merged = parseGoals([...((start || fromUrl) ? [(start || fromUrl) as string] : []), ...(store.get<string[]>("rec_picked") || [])].join(","));
     if (merged.length) setPicked([merged[0]]);
     const e = store.get<string>("rec_email"); if (e) setReturnEmail(e);
     attribution();
-  }, [staff, start]);
+  }, [staff, start, agent]);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -81,7 +86,8 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
 
   useEffect(() => { if (view !== "home") heading.current?.focus({ preventScroll: true }); }, [view]);
 
-  const go = (v: View) => { setErr(NOERR); setView(v); window.scrollTo({ top: 0 }); };
+  const toTop = () => { if (agent) document.getElementById("get-started-top")?.scrollIntoView({ block: "start" }); else window.scrollTo({ top: 0 }); };
+  const go = (v: View) => { setErr(NOERR); setView(v); toTop(); };
 
   // One goal to start. More can be added from the portal once the first file is open.
   function toggle(g: Goal) {
@@ -103,14 +109,14 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
   async function sendCode(addr: string, t: Track) {
     setBusy(true);
     const meta = staff ? undefined : t === "new"
-      ? { signup_source: "my.rec.homes/get-started", signup_goals: picked, first_name: me.first.trim(), last_name: me.last.trim(), ...attribution() }
+      ? { signup_source: agent ? `my.rec.homes/agent/${agent.slug}` : "my.rec.homes/get-started", signup_goals: picked, ...(agent ? { agent_slug: agent.slug } : {}), first_name: me.first.trim(), last_name: me.last.trim(), ...attribution() }
       : undefined;
     const { error } = await supabase.auth.signInWithOtp({
       email: addr,
       options: {
         // A returning-user sign-in never creates an account by accident; new people create one here.
         shouldCreateUser: !staff && t === "new",
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(t === "new" && !staff && goalsParam ? `/go?goals=${goalsParam}` : safeNext)}`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(t === "new" && !staff && goalsParam ? goUrl : safeNext)}`,
         ...(meta ? { data: meta } : {}),
       },
     });
@@ -127,7 +133,7 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
       return false;
     }
     setEmail(addr); store.set("rec_email", addr); setCode("");
-    setTrack(t); setErr(NOERR); setView("code"); setWait(60); window.scrollTo({ top: 0 });
+    setTrack(t); setErr(NOERR); setView("code"); setWait(60); toTop();
     return true;
   }
 
@@ -175,7 +181,7 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
       setBusy(false); r.code.current?.select(); return;
     }
     if (track === "new") store.del("rec_picked");
-    window.location.href = track === "new" && !staff && goalsParam ? `/go?goals=${goalsParam}` : safeNext;
+    window.location.href = track === "new" && !staff && goalsParam ? goUrl : safeNext;
   }
 
   /* ---------- Confirm code (both tracks) ---------- */
@@ -183,7 +189,7 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
     return (
       <div className="stack">
         {!staff && track === "new" && <Steps at={3} />}
-        <h1 ref={heading} tabIndex={-1}>Check your email</h1>
+        <H ref={heading} tabIndex={-1}>Check your email</H>
         <p className="lead">We sent a sign-in code to <b>{email}</b>. Enter it below. You can also tap the link in the same email.</p>
         <form className="card" onSubmit={verify} noValidate>
           <label className="f" htmlFor="code" style={{ marginTop: 0 }}>Sign-in code</label>
@@ -232,7 +238,7 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
     return (
       <div className="stack">
         <Steps at={2} />
-        <h1 ref={heading} tabIndex={-1}>Tell us about you</h1>
+        <H ref={heading} tabIndex={-1}>Tell us about you</H>
         <p className="lead">
           You&apos;re opening a file to{" "}
           <b>{picked.map((g) => GOAL_TEXT[g].label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")}</b>.{" "}
@@ -271,6 +277,29 @@ export default function SignIn({ staff = false, next, start }: { staff?: boolean
           </p>
         </form>
         <button className="linkbtn" type="button" onClick={() => go("home")}>← Back</button>
+      </div>
+    );
+
+  /* ---------- Agent page: just the get-started card, tied to that agent ---------- */
+  if (agent)
+    return (
+      <div className="stack">
+        <section className="card track" aria-labelledby="h-new">
+          <h2 id="h-new">Get started with {agent.first}</h2>
+          <p className="muted small">What would you like to do first? Choose one. You can add more anytime.</p>
+          <div className="tiles" role="group" aria-labelledby="h-new">
+            {GOAL_ORDER.map((g, i) => (
+              <button key={g} ref={i === 0 ? firstTile : undefined} type="button"
+                className={"tile" + (GOAL_TEXT[g].accent ? " acc" : "")} aria-pressed={picked.includes(g)} onClick={() => toggle(g)}>
+                <GoalIcon k={g} /><b>{GOAL_TEXT[g].label}</b><span>{GOAL_TEXT[g].desc}</span>
+              </button>
+            ))}
+          </div>
+          <p className="err" role="alert">{err.goal}</p>
+          <button className="btn" type="button" onClick={chooseDone} style={{ marginTop: 6 }}>Get started with {agent.first}</button>
+          <p className="fine">Free, with no password and no obligation. {legal()}</p>
+        </section>
+        <p className="fine" style={{ textAlign: "center" }}>Already a client? <a href="/">Sign in</a></p>
       </div>
     );
 

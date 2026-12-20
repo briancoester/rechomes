@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
 import { notify } from "@/lib/notify";
 import { isJourney, journey, FRAMEWORK_VERSION } from "@/lib/framework";
@@ -29,13 +29,30 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   const { data: profile } = await supabase
-    .from("profiles").select("first_name").eq("id", user.id).single();
+    .from("profiles").select("first_name, referred_by").eq("id", user.id).single();
+
+  // Clients who came from an agent's page are assigned to that agent right away.
+  let agentName = "";
+  if (profile?.referred_by) {
+    const db = supabaseAdmin();
+    const { data: ag } = await db.from("profiles").select("id, first_name, last_name, role, active").eq("id", profile.referred_by).single();
+    if (ag && ag.active !== false && ["agent", "loan_officer", "staff", "admin"].includes(ag.role)) {
+      const { error: aerr } = await db.from("assignments").insert({
+        file_id: file.id, professional_id: ag.id, role: ag.role === "loan_officer" ? "loan_officer" : "agent", is_primary: true,
+      });
+      if (!aerr) {
+        agentName = [ag.first_name, ag.last_name].filter(Boolean).join(" ");
+        await logEvent({ fileId: file.id, profileId: ag.id, actor: "system", type: "assignment.created", payload: { via: "agent_page" } });
+      }
+    }
+  }
 
   await supabase.from("messages").insert({
     file_id: file.id,
     author_kind: "system",
     body: `Thanks ${profile?.first_name ?? "for reaching out"} — your file is open as ${file.file_number}. ` +
-          `An agent is being assigned now. Message us here anytime, day or night.`,
+          (agentName ? `${agentName} is your agent and will be in touch shortly. ` : `An agent is being assigned now. `) +
+          `Message us here anytime, day or night.`,
   });
 
   // Seed the journey's standing tasks from the framework.
