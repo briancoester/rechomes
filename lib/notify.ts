@@ -2,6 +2,8 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email";
 import { journey } from "@/lib/framework";
 import { renderEmail, type Spec } from "@/lib/emailTemplate";
+import { sendSms } from "@/lib/sms";
+import { signCheckin } from "@/lib/checkinToken";
 
 /**
  * Email notifications. Every function here swallows its own errors: a failed email must never
@@ -14,10 +16,10 @@ import { renderEmail, type Spec } from "@/lib/emailTemplate";
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 const office = () => (process.env.OFFICE_EMAIL || "solutions@rec.homes").toLowerCase();
 
-type Mail = { to: string; subject: string; text: string; html?: string };
+type Mail = { to: string; subject: string; text: string; html?: string; replyTo?: string };
 type Ctx = {
   fileId: string; number: string; journeyKey: string; goal: string;
-  owner: { id: string; first_name: string | null; last_name: string | null; email: string; notify_email: boolean };
+  owner: { id: string; first_name: string | null; last_name: string | null; email: string; notify_email: boolean; phone: string | null; sms_consent: boolean };
   team: string[];
 };
 
@@ -51,7 +53,7 @@ async function load(fileId: string): Promise<Ctx | null> {
   const { data: f } = await db.from("files").select("id, file_number, journey, owner_id").eq("id", fileId).single();
   if (!f) return null;
   const { data: owner } = await db.from("profiles")
-    .select("id, first_name, last_name, email, notify_email").eq("id", f.owner_id).single();
+    .select("id, first_name, last_name, email, notify_email, phone, sms_consent").eq("id", f.owner_id).single();
   if (!owner) return null;
   const { data: asg } = await db.from("assignments")
     .select("professional_id").eq("file_id", fileId).is("released_at", null);
@@ -71,10 +73,10 @@ async function load(fileId: string): Promise<Ctx | null> {
 const fileUrl = (c: Ctx) => `${site()}/file/${c.fileId}`;
 const adminUrl = (c: Ctx) => `${site()}/admin/file/${c.fileId}`;
 
-const toClient = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0, optional = false) => {
+const toClient = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0, optional = false, replyTo?: string) => {
   if (optional && !c.owner.notify_email) return Promise.resolve();
   const { html, text } = renderEmail({ services: true, ...spec });
-  return deliver(kind, c.fileId, { to: c.owner.email, subject, text, html }, throttle);
+  return deliver(kind, c.fileId, { to: c.owner.email, subject, text, html, replyTo }, throttle);
 };
 
 const toTeam = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0) => {
@@ -85,7 +87,8 @@ const toTeam = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0)
 export type Kind =
   | "file_opened" | "intake_complete" | "document_uploaded_by_client" | "document_uploaded_by_team"
   | "client_message" | "team_message" | "stage_changed" | "appointment_confirmed"
-  | "note_added" | "file_updated" | "file_lost" | "file_snoozed" | "snooze_ended";
+  | "note_added" | "file_updated" | "file_lost" | "file_snoozed" | "snooze_ended"
+  | "docs_delivered" | "checkin" | "checkin_reply";
 
 export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string; author?: string; step?: string; progress?: string; by?: string } = {}) {
   try {
@@ -214,6 +217,45 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
           preheader: `${who}'s 90-day snooze is over. Time to reach out.`, eyebrow: "Re-engage", headline: `${who} is back on your list`,
           paragraphs: ["The 90-day snooze ended and the file is active again. The client was emailed. Follow up personally."],
           facts: [["Client", who], ["Email", c.owner.email], ["Goal", c.goal], ["File", c.number]],
+        });
+        break;
+
+      case "docs_delivered": {
+        await toClient(c, kind, `Your documents are ready (${c.number})`, {
+          preheader: "Your team added documents to your file.", eyebrow: "Documents ready", headline: "Your documents are ready.", greeting,
+          paragraphs: [extra.body?.trim() ? extra.body.trim() : "Your team just added these to your file. Sign in with your email to open them. They are stored there privately, so you can find them anytime."],
+          list: { title: "Added", items: names }, cta: { label: "Open my documents", url: fileUrl(c) },
+        });
+        if (c.owner.sms_consent && c.owner.phone)
+          await sendSms({ to: c.owner.phone, fileId: c.fileId, kind: "docs",
+            body: `Real Estate Connection: ${names.length > 1 ? "your documents are" : "your " + (names[0] ?? "document") + " is"} ready. Open it here: ${fileUrl(c)} Reply STOP to opt out.` });
+        break;
+      }
+
+      case "checkin": {
+        const link = `${site()}/checkin/${signCheckin(c.fileId)}`;
+        await toClient(c, kind, `Quick check-in on your ${c.goal.toLowerCase()} (${c.number})`, {
+          preheader: "Still on track? Tell us in one tap, or snooze for 90 days.",
+          eyebrow: "Checking in",
+          headline: "How are things going?",
+          greeting,
+          paragraphs: [
+            `It's been a little while, so we're checking in on your ${c.goal.toLowerCase()} file. Your file is still open and everything is saved.`,
+            "Tap below to tell us where things stand: still on track, ready to move, plans changed, or snooze for 90 days. You can also just reply to this email with an update and our team will see it.",
+          ],
+          cta: { label: "Update my status", url: link },
+        }, 0, true, office());
+        if (c.owner.sms_consent && c.owner.phone)
+          await sendSms({ to: c.owner.phone, fileId: c.fileId, kind: "checkin",
+            body: `Real Estate Connection: quick check-in on your ${c.goal.toLowerCase()}. Tap to update or snooze 90 days: ${link} Reply STOP to opt out.` });
+        break;
+      }
+
+      case "checkin_reply":
+        await toTeam(c, kind, `${who} checked in: ${extra.title ?? "update"} (${c.number})`, {
+          preheader: extra.title ?? "Client check-in", eyebrow: "Client check-in", headline: `${who} sent a status update`,
+          paragraphs: [extra.title ?? ""], ...(extra.body ? { quote: preview(extra.body) } : {}),
+          facts: [["Client", who], ["Goal", c.goal], ["File", c.number]], cta: { label: "Open the file", url: adminUrl(c) },
         });
         break;
 

@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { JOURNEYS, journey, fileTitle, money, hasValue } from "@/lib/framework";
 import AdminFilePanel from "@/components/AdminFilePanel";
+import AdminDocuments from "@/components/AdminDocuments";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
     supabase.from("appointments").select("id, title, kind, starts_at, location, status, client_confirmed_at")
       .eq("file_id", params.id).order("starts_at", { ascending: false }),
     supabase.from("documents").select("id, folder, name, created_at")
-      .eq("file_id", params.id).is("deleted_at", null),
+      .eq("file_id", params.id).is("deleted_at", null).order("created_at", { ascending: false }),
     supabase.from("tasks").select("id, label, completed_at").eq("file_id", params.id).order("created_at"),
     supabase.from("reports").select("low_value, high_value, narrative, delivered_at")
       .eq("file_id", params.id).not("delivered_at", "is", null)
@@ -81,6 +82,12 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
                 `${a.profiles?.first_name} ${a.profiles?.last_name ?? ""} (${a.role.replace("_", " ")})`).join(" · ")
             : "Nobody assigned yet"}
         </p>
+        {f.status === "active" && f.next_checkin_at && (
+          <p className="muted small">
+            Next client check-in {new Date(f.next_checkin_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+            {f.last_checkin_at ? ` · last heard ${new Date(f.last_checkin_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : ""}
+          </p>
+        )}
         {report.data && (
           <p className="small" style={{ marginTop: 8 }}>
             Report published: {money(report.data.low_value)} / {money(report.data.high_value)}
@@ -122,20 +129,14 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
       </div>
 
       <div className="card">
-        <h2>Documents</h2>
-        {(docs.data ?? []).length === 0
-          ? <p className="muted">Nothing uploaded yet.</p>
-          : <ul className="files">
-              {(docs.data ?? []).map((x: any) => (
-                <li key={x.id}>
-                  <span style={{ flex: 1 }}>{x.name}</span>
-                  <span className="muted small">{x.folder}</span>
-                </li>
-              ))}
-            </ul>}
-        <p className="disclaim">
-          Open documents from the client&apos;s own file view, where every download is a signed, expiring link.
-        </p>
+        <AdminDocuments
+          fileId={f.id}
+          folders={J.folders.map((x: any) => x[0])}
+          quick={["sell", "listing"].includes(f.journey) ? ["CMA letter", "CMA", "Tax record"] : []}
+          docs={(docs.data ?? []) as any}
+          canText={!!(owner?.sms_consent && owner?.phone)}
+          clientName={owner?.first_name && owner.first_name !== "Friend" ? owner.first_name : "the client"}
+        />
       </div>
 
       <details className="card">

@@ -7,6 +7,8 @@ import Thread from "@/components/Thread";
 import Documents from "@/components/Documents";
 import Appointments from "@/components/Appointments";
 import Tasks from "@/components/Tasks";
+import CheckinForm from "@/components/CheckinForm";
+import { CHECKIN_STATUS } from "@/lib/checkinStatus";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +104,16 @@ export default async function FilePage({ params }: { params: { id: string } }) {
           <Link className="btn" href={nextStep.href} style={{ marginTop: 12 }}>{nextStep.label}</Link>
         )}
       </div>
+
+      {file.status !== "lost" && (
+        <details className="card" open={file.status === "dormant"}>
+          <summary style={{ cursor: "pointer", fontWeight: 600 }}>{file.status === "dormant" ? "Your file is paused" : "Update where things stand"}</summary>
+          <div style={{ marginTop: 12 }}>
+            <CheckinForm fileId={file.id} goal={J.label.toLowerCase()} status={file.status} snoozedUntil={file.snoozed_until ?? null}
+              lastCheckin={file.last_checkin_status && file.last_checkin_at ? `${CHECKIN_STATUS[file.last_checkin_status] ?? ""} (${new Date(file.last_checkin_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })})` : null} />
+          </div>
+        </details>
+      )}
 
       {report && (
         <div className="card">

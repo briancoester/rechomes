@@ -55,6 +55,7 @@ export async function POST(req: Request) {
     if (action === "reopen") {
       const { error } = await admin.from("files").update({
         status: "active", snoozed_until: null, lost_at: null, lost_reason: null,
+        next_checkin_at: new Date(Date.now() + 90 * 86_400_000).toISOString(),
       }).eq("id", fileId);
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       await logEvent({ fileId, profileId: user.id, actor: "professional", type: "file.reopened" });
