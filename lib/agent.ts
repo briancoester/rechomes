@@ -9,10 +9,10 @@ export type PublicAgent = {
   title: string | null; tagline: string | null; bio: string | null; photo_path: string | null;
   brokerage: string | null; license_number: string | null; service_areas: string[]; specialties: string[];
   languages: string[]; years_experience: number | null; public_phone: string | null; public_email: string | null;
-  social: Record<string, string>; updated_at?: string;
+  social: Record<string, string>;
 };
 
-const COLS = "id, slug, first_name, last_name, role, title, tagline, bio, photo_path, brokerage, license_number, service_areas, specialties, languages, years_experience, public_phone, public_email, social, updated_at";
+const COLS = "id, slug, first_name, last_name, role, title, tagline, bio, photo_path, brokerage, license_number, service_areas, specialties, languages, years_experience, public_phone, public_email, social";
 
 export const fullName = (a: { first_name: string; last_name: string | null }) => [a.first_name, a.last_name].filter(Boolean).join(" ");
 

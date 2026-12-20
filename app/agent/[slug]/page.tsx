@@ -64,7 +64,7 @@ export default async function AgentPage({ params }: { params: { slug: string } }
         ...(socials.length ? { sameAs: socials } : {}),
       },
       { "@type": "ProfilePage", "@id": `${url}#page`, url, name: `${name}, ${roleLabel(a.role)}`, mainEntity: { "@id": `${url}#agent` },
-        ...(a.updated_at ? { dateModified: a.updated_at } : {}), inLanguage: "en-US" },
+        inLanguage: "en-US" },
       { "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "REC.Homes", item: `${SITE()}/` },
         { "@type": "ListItem", position: 2, name: "Agents", item: `${SITE()}/agent` },
