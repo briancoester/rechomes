@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email";
 import { journey } from "@/lib/framework";
+import { renderEmail, type Spec } from "@/lib/emailTemplate";
 
 /**
  * Email notifications. Every function here swallows its own errors: a failed email must never
@@ -10,9 +11,8 @@ import { journey } from "@/lib/framework";
 
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 const office = () => (process.env.OFFICE_EMAIL || "realestate@rec.homes").toLowerCase();
-const SIGN = "\n\nReal Estate Connection\nEqual Housing Opportunity";
 
-type Mail = { to: string; subject: string; text: string };
+type Mail = { to: string; subject: string; text: string; html?: string };
 type Ctx = {
   fileId: string; number: string; journeyKey: string; goal: string;
   owner: { id: string; first_name: string | null; last_name: string | null; email: string; notify_email: boolean };
@@ -69,13 +69,16 @@ async function load(fileId: string): Promise<Ctx | null> {
 const fileUrl = (c: Ctx) => `${site()}/file/${c.fileId}`;
 const adminUrl = (c: Ctx) => `${site()}/admin/file/${c.fileId}`;
 
-const toClient = (c: Ctx, kind: string, subject: string, text: string, throttle = 0, optional = false) =>
-  optional && !c.owner.notify_email
-    ? Promise.resolve()
-    : deliver(kind, c.fileId, { to: c.owner.email, subject, text: text + SIGN }, throttle);
+const toClient = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0, optional = false) => {
+  if (optional && !c.owner.notify_email) return Promise.resolve();
+  const { html, text } = renderEmail({ services: true, ...spec });
+  return deliver(kind, c.fileId, { to: c.owner.email, subject, text, html }, throttle);
+};
 
-const toTeam = (c: Ctx, kind: string, subject: string, text: string, throttle = 0) =>
-  Promise.all(c.team.map((to) => deliver(kind, c.fileId, { to, subject, text: text + "\n\nOpen the file: " + adminUrl(c) }, throttle)));
+const toTeam = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0) => {
+  const { html, text } = renderEmail({ audience: "team", cta: { label: "Open the file", url: adminUrl(c) }, ...spec });
+  return Promise.all(c.team.map((to) => deliver(kind, c.fileId, { to, subject, text, html }, throttle)));
+};
 
 export type Kind =
   | "file_opened" | "intake_complete" | "document_uploaded_by_client" | "document_uploaded_by_team"
@@ -86,85 +89,101 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
     const c = await load(fileId);
     if (!c) return;
     const who = nameOf(c.owner);
+    const greeting = `Hi ${hi(c.owner.first_name)},`;
+    const names = extra.names ?? [];
+    const plural = names.length > 1;
 
     switch (kind) {
       case "file_opened":
-        await toClient(c, kind, `Your file ${c.number} is open`,
-`Hi ${hi(c.owner.first_name)},
-
-Thanks for getting started. Your file for ${c.goal} is open as ${c.number}. An agent is being assigned and will be in touch.
-
-You can pick up where you left off, message your team, and upload documents any time:
-${fileUrl(c)}`);
-        await toTeam(c, kind, `New file ${c.number}: ${who} (${c.goal})`,
-`${who} (${c.owner.email}) opened a new ${c.goal} file, ${c.number}.`);
+        await toClient(c, kind, `Your file ${c.number} is open`, {
+          preheader: `Your ${c.goal} file is open. An agent is being assigned.`,
+          eyebrow: "You're in",
+          headline: "Your file is open. Let's get moving.",
+          sub: `We're setting you up for ${c.goal.toLowerCase()}.`,
+          greeting,
+          paragraphs: ["Thanks for getting started. An expert agent is being matched to you now and will be in touch."],
+          badge: { label: "Your file number", value: c.number },
+          stepsTitle: "What happens next",
+          steps: ["We match you with an agent who fits your goal.", "You finish your profile so we can hit the ground running.", "Track every step, share documents, and message your team right here."],
+          cta: { label: "Open my file", url: fileUrl(c) },
+        });
+        await toTeam(c, kind, `New file ${c.number}: ${who} (${c.goal})`, {
+          preheader: `${who} opened a ${c.goal} file.`, eyebrow: "New file", headline: `${who} just opened a file`,
+          facts: [["Client", who], ["Email", c.owner.email], ["Goal", c.goal], ["File", c.number]],
+        });
         break;
 
       case "intake_complete":
-        await toClient(c, kind, `Thanks, your profile is complete (${c.number})`,
-`Hi ${hi(c.owner.first_name)},
-
-We have everything we need to get started on ${c.goal}. Your agent will review your information and follow up with next steps.
-
-Your file: ${fileUrl(c)}`);
-        await toTeam(c, kind, `Intake complete: ${who} (${c.number})`,
-`${who} finished the ${c.goal} intake for ${c.number}. Ready for review and follow-up.`);
+        await toClient(c, kind, `Your profile is complete (${c.number})`, {
+          preheader: "We have what we need. Your agent takes it from here.",
+          eyebrow: "All set",
+          headline: "You're set. Now we get to work.",
+          greeting,
+          paragraphs: [`We have everything we need to start on ${c.goal.toLowerCase()}. Your agent is reviewing your information.`],
+          stepsTitle: "Coming up",
+          steps: ["Your agent reviews your profile and reaches out.", "Upload any documents you have. It speeds everything up.", "Watch your file move forward stage by stage."],
+          cta: { label: "See my file", url: fileUrl(c) },
+        });
+        await toTeam(c, kind, `Intake complete: ${who} (${c.number})`, {
+          preheader: `${who} finished the ${c.goal} intake.`, eyebrow: "Ready for review", headline: `${who} finished intake`,
+          facts: [["Client", who], ["Email", c.owner.email], ["Goal", c.goal], ["File", c.number]],
+        });
         break;
 
-      case "document_uploaded_by_client": {
-        const list = (extra.names ?? []).map((n) => `  - ${n}`).join("\n");
-        await toClient(c, kind, `We received your document${(extra.names?.length ?? 0) > 1 ? "s" : ""} (${c.number})`,
-`Hi ${hi(c.owner.first_name)},
-
-We received:
-${list}
-
-They're stored securely in your file: ${fileUrl(c)}`, 10);
-        await toTeam(c, kind, `Document uploaded by ${who} (${c.number})`,
-`${who} uploaded to ${c.number}:\n${list}`, 10);
+      case "document_uploaded_by_client":
+        await toClient(c, kind, `We got your document${plural ? "s" : ""} (${c.number})`, {
+          preheader: "Received and stored securely.",
+          eyebrow: "Received",
+          headline: `Got it. ${plural ? "They're" : "It's"} safely stored.`,
+          greeting,
+          paragraphs: ["Thanks. Your team can see what you've shared, and nothing else."],
+          list: { title: plural ? "Documents received" : "Document received", items: names },
+          cta: { label: "View my documents", url: fileUrl(c) },
+        }, 10);
+        await toTeam(c, kind, `Document uploaded by ${who} (${c.number})`, {
+          preheader: `${who} uploaded ${names.length} document${plural ? "s" : ""}.`, eyebrow: "New upload",
+          headline: `${who} uploaded ${names.length} document${plural ? "s" : ""}`,
+          list: { title: "Uploaded", items: names }, facts: [["File", c.number], ["Goal", c.goal]],
+        }, 10);
         break;
-      }
 
-      case "document_uploaded_by_team": {
-        const list = (extra.names ?? []).map((n) => `  - ${n}`).join("\n");
-        await toClient(c, kind, `A new document was added to your file (${c.number})`,
-`Hi ${hi(c.owner.first_name)},
-
-Your team added to your file:
-${list}
-
-View it here: ${fileUrl(c)}`, 10, true);
+      case "document_uploaded_by_team":
+        await toClient(c, kind, `A new document is in your file (${c.number})`, {
+          preheader: "Your team added to your file.", eyebrow: "New in your file",
+          headline: "Your team added something for you.", greeting,
+          list: { title: "Added", items: names }, cta: { label: "View it now", url: fileUrl(c) },
+        }, 10, true);
         break;
-      }
 
       case "client_message":
-        await toTeam(c, kind, `New message from ${who} (${c.number})`,
-`${who} wrote:\n\n"${preview(extra.body ?? "")}"`, 15);
+        await toTeam(c, kind, `New message from ${who} (${c.number})`, {
+          preheader: preview(extra.body ?? ""), eyebrow: "New message", headline: `${who} wrote to you`,
+          quote: preview(extra.body ?? ""), facts: [["File", c.number], ["Goal", c.goal]],
+          cta: { label: "Reply in the file", url: adminUrl(c) },
+        }, 15);
         break;
 
       case "team_message":
-        await toClient(c, kind, `New message about your file ${c.number}`,
-`Hi ${hi(c.owner.first_name)},
-
-You have a new message from your team:
-
-"${preview(extra.body ?? "")}"
-
-Reply here: ${fileUrl(c)}`, 15, true);
+        await toClient(c, kind, `New message about your file ${c.number}`, {
+          preheader: preview(extra.body ?? ""), eyebrow: "From your team", headline: "You have a new message.",
+          greeting, quote: preview(extra.body ?? ""), cta: { label: "Read and reply", url: fileUrl(c) },
+        }, 15, true);
         break;
 
       case "stage_changed":
-        await toClient(c, kind, `Update on your file ${c.number}: ${extra.stage}`,
-`Hi ${hi(c.owner.first_name)},
-
-Your ${c.goal} file moved to: ${extra.stage}.
-
-See what's next: ${fileUrl(c)}`, 0, true);
+        await toClient(c, kind, `Update on your file ${c.number}: ${extra.stage}`, {
+          preheader: `Your file moved to ${extra.stage}.`, eyebrow: "Progress", headline: "Your file just moved forward.",
+          greeting, badge: { label: "Now at", value: extra.stage ?? "" },
+          paragraphs: ["See what's happening at this stage and what comes next."],
+          cta: { label: "See what's next", url: fileUrl(c) },
+        }, 0, true);
         break;
 
       case "appointment_confirmed":
-        await toTeam(c, kind, `${who} confirmed: ${extra.title} (${c.number})`,
-`${who} confirmed the appointment "${extra.title}".`);
+        await toTeam(c, kind, `${who} confirmed: ${extra.title} (${c.number})`, {
+          preheader: `${who} confirmed ${extra.title}.`, eyebrow: "Confirmed", headline: `${who} confirmed`,
+          facts: [["Appointment", extra.title ?? ""], ["File", c.number]],
+        });
         break;
     }
   } catch (e) {
@@ -175,19 +194,25 @@ See what's next: ${fileUrl(c)}`, 0, true);
 /** First sign-in of a new client: welcome them and tell the office. */
 export async function notifyNewSignup(p: { id: string; email: string; first_name?: string | null }) {
   try {
-    await deliver("welcome", null, {
-      to: p.email, subject: "Welcome to My.REC.Homes",
-      text:
-`Hi ${hi(p.first_name)},
-
-Welcome to My.REC.Homes. Your account is ready. This is where you'll set your real estate goals, work with your agent, share documents, and track every step in one place.
-
-Pick up where you left off: ${site()}/portal${SIGN}`,
+    const w = renderEmail({
+      preheader: "Your account is ready. Here's how to get started.",
+      eyebrow: "Welcome",
+      headline: "Let's get you home.",
+      sub: "Buying, selling, renting or financing, it all lives here now.",
+      greeting: `Hi ${hi(p.first_name)},`,
+      paragraphs: ["Your My.REC.Homes account is ready. This is where you'll set your goals, work side by side with an expert agent, share documents securely, and see every step as it happens."],
+      stepsTitle: "Three steps to get moving",
+      steps: ["Pick your goal below: buy, sell, rent, or finance.", "Answer a few questions. It takes about five minutes.", "We match you with an agent and your file comes to life."],
+      cta: { label: "Start my journey", url: `${site()}/portal` },
+      services: true,
     });
-    await deliver("signup_alert", null, {
-      to: office(), subject: `New signup: ${p.email}`,
-      text: `${p.email} just created a My.REC.Homes account.\n\nFiles: ${site()}/admin`,
+    await deliver("welcome", null, { to: p.email, subject: "Welcome to My.REC.Homes", text: w.text, html: w.html });
+
+    const a = renderEmail({
+      audience: "team", preheader: `${p.email} created an account.`, eyebrow: "New signup", headline: "A new client just signed up",
+      facts: [["Email", p.email]], cta: { label: "Open the admin", url: `${site()}/admin` },
     });
+    await deliver("signup_alert", null, { to: office(), subject: `New signup: ${p.email}`, text: a.text, html: a.html });
   } catch (e) {
     console.error("signup notify error", e);
   }
