@@ -6,6 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { JOURNEYS, journey, fileTitle, money, hasValue } from "@/lib/framework";
 import AdminFilePanel from "@/components/AdminFilePanel";
 import AdminDocuments from "@/components/AdminDocuments";
+import JumpNav from "@/components/JumpNav";
 
 export const dynamic = "force-dynamic";
 
@@ -88,6 +89,21 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
             {f.last_checkin_at ? ` · last heard ${new Date(f.last_checkin_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : ""}
           </p>
         )}
+        <JumpNav items={[
+          { id: "message", label: "Message" },
+          { id: "notes", label: "Notes", count: (notes.data ?? []).length },
+          { id: "appointments", label: "Appointments" },
+          { id: "stage", label: "Stage" },
+          { id: "status", label: "Status" },
+          { id: "assign", label: "Assign" },
+          { id: "addtask", label: "Add task" },
+          { id: "report", label: f.journey === "listing" ? "Rent analysis" : "Value report" },
+          { id: "thread", label: "Thread", count: (messages.data ?? []).length },
+          { id: "documents", label: "Documents", count: (docs.data ?? []).length },
+          { id: "intake", label: "Intake answers" },
+          { id: "activity", label: "Activity" },
+          { id: "tasks", label: "Tasks" },
+        ]} />
         {report.data && (
           <p className="small" style={{ marginTop: 8 }}>
             Report published: {money(report.data.low_value)} / {money(report.data.high_value)}
@@ -109,7 +125,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         canDelete={["staff", "admin"].includes(me.role)}
       />
 
-      <div className="card">
+      <div className="card" id="thread" style={{ scrollMarginTop: 12 }}>
         <h2>Their thread</h2>
         <div className="thread">
           {(messages.data ?? []).map((m: any) => (
@@ -128,7 +144,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" id="documents" style={{ scrollMarginTop: 12 }}>
         <AdminDocuments
           fileId={f.id}
           folders={J.folders.map((x: any) => x[0])}
@@ -139,14 +155,14 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         />
       </div>
 
-      <details className="card">
+      <details className="card" id="intake" style={{ scrollMarginTop: 12 }}>
         <summary style={{ cursor: "pointer", fontWeight: 600 }}>Intake answers</summary>
         <dl className="kv">
           {facts.map((x) => <Fragment key={x.label}><dt>{x.label}</dt><dd>{x.display}</dd></Fragment>)}
         </dl>
       </details>
 
-      <details className="card">
+      <details className="card" id="activity" style={{ scrollMarginTop: 12 }}>
         <summary style={{ cursor: "pointer", fontWeight: 600 }}>Activity</summary>
         <ul className="tasks" style={{ marginTop: 8 }}>
           {(events.data ?? []).map((e: any, i: number) => (
@@ -164,7 +180,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         </ul>
       </details>
 
-      <div className="card">
+      <div className="card" id="tasks" style={{ scrollMarginTop: 12 }}>
         <h2>Tasks</h2>
         <ul className="tasks">
           {(tasks.data ?? []).map((t: any) => (

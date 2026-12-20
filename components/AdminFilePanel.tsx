@@ -60,7 +60,7 @@ export default function AdminFilePanel({
     <>
       {err && <p className="err" role="alert">{err}</p>}
 
-      <div className="card">
+      <div className="card" id="message" style={{ scrollMarginTop: 12 }}>
         <h2>Message {`${""}`}the client</h2>
         <p className="muted small">Goes to their thread as you, and emails them if notifications are on.</p>
         <textarea value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Write as yourself" />
@@ -72,7 +72,7 @@ export default function AdminFilePanel({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" id="notes" style={{ scrollMarginTop: 12 }}>
         <h2>Internal notes</h2>
         <p className="muted small">Staff only. The client never sees these.</p>
         {notes.length > 0 && (
@@ -103,7 +103,7 @@ export default function AdminFilePanel({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" id="appointments" style={{ scrollMarginTop: 12 }}>
         <h2>Appointments</h2>
         {appts.length > 0 && (
           <ul className="tasks">
@@ -166,7 +166,7 @@ export default function AdminFilePanel({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" id="stage" style={{ scrollMarginTop: 12 }}>
         <h2>Stage</h2>
         <p className="muted small">Moving the stage posts an update in their thread. Choose Lost Client to close the file out.</p>
         <select value={stage} onChange={(e) => setStage(e.target.value)} aria-label="Stage">
@@ -196,7 +196,7 @@ export default function AdminFilePanel({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" id="status" style={{ scrollMarginTop: 12 }}>
         <h2>File status</h2>
         <p className="muted small">
           {status === "lost" ? "This file is marked Lost Client."
@@ -242,7 +242,7 @@ export default function AdminFilePanel({
         )}
       </div>
 
-      <div className="card">
+      <div className="card" id="assign" style={{ scrollMarginTop: 12 }}>
         <h2>Assign</h2>
         <div className="row">
           <label className="f">Who
@@ -270,7 +270,7 @@ export default function AdminFilePanel({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" id="addtask" style={{ scrollMarginTop: 12 }}>
         <h2>Add a task for them</h2>
         <input value={task} onChange={(e) => setTask(e.target.value)}
           placeholder="Upload your mortgage statement" />
@@ -282,7 +282,7 @@ export default function AdminFilePanel({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" id="report" style={{ scrollMarginTop: 12 }}>
         <h2>Publish {isRent ? "a rent analysis" : "a value report"}</h2>
         <p className="muted small">
           Your numbers, from your comps. Publishing shows them to the client and advances the stage.
