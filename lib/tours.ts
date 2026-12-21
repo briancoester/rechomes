@@ -9,7 +9,7 @@ export * from "@/lib/tourText";
 const DAY = 86_400_000;
 export const TOUR_EVERY_DAYS = 14;
 export const FIRST_INVITE_AFTER_DAYS = 3;
-export const LAST_TOUR_STAGE = LAST_REMINDER_STAGE;   // reminders stop once they reach the offer / application stage
+export const LAST_TOUR_STAGE = LAST_REMINDER_STAGE;   // reminders continue until under contract (or approved, for rentals)
 
 /**
  * Every active buyer or renter file still before the offer stage gets a tour invitation every 14 days (the first one a few days
