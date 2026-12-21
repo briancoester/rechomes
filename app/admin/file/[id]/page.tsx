@@ -11,6 +11,7 @@ import AdminDocuments from "@/components/AdminDocuments";
 import JumpNav from "@/components/JumpNav";
 import AdminTours from "@/components/AdminTours";
 import AdminOffers, { type Offer } from "@/components/AdminOffers";
+import StageTracker from "@/components/StageTracker";
 import FileLog, { type LogEntry } from "@/components/FileLog";
 import TourPicker from "@/components/TourPicker";
 import { authorNames } from "@/lib/authors";
@@ -98,6 +99,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           {owner?.email}{owner?.phone ? ` · ${displayPhone(owner.phone)}` : ""}
           {owner?.sms_consent ? " · texts OK" : " · no text consent"} · <Link href={`/admin/client/${f.owner_id}`}>Client profile / add a file</Link>
         </p>
+        <StageTracker stages={J.stages as [string, string][]} index={Math.min(f.stage_index, J.stages.length - 1)} lost={f.status === "lost"} />
         <p className="muted small">
           {fileTitle(f)} · {f.status === "lost" ? "Lost Client" : J.stages[Math.min(f.stage_index, J.stages.length - 1)][0]} ·
           profile {Math.round(f.steps_done / J.steps.length * 100)}% ·

@@ -6,6 +6,7 @@ import { GOAL_ORDER, GOAL_TEXT, GoalIcon } from "@/lib/icons";
 import ServiceRequests from "@/components/ServiceRequests";
 import type { Req } from "@/lib/services";
 import QuickMessage from "@/components/QuickMessage";
+import StageTracker from "@/components/StageTracker";
 import { nextStepFor } from "@/lib/nextStep";
 import { signTour } from "@/lib/tourToken";
 import { isTourJourney, LAST_BUTTON_STAGE } from "@/lib/tourStages";
@@ -80,10 +81,11 @@ export default async function Portal() {
               <Link href={`/file/${f.id}`} style={{ color: "inherit", textDecoration: "none", flex: 1 }}>
                 <span className="n">{f.file_number} · {J.label}</span>
                 <b>{fileTitle(f)}</b>
-                <span className="sub">Stage: <b style={{ display: "inline", fontSize: "inherit" }}>{J.stages[stageIdx][0]}</b> · Opened {opened}</span>
+                <span className="sub">Opened {opened}</span>
               </Link>
               <Link className="tag" href={`/file/${f.id}`}>Open</Link>
             </div>
+            <div style={{ marginTop: 10 }}><StageTracker variant="compact" stages={J.stages as [string, string][]} index={stageIdx} lost={f.status === "lost"} /></div>
             <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
               <span className="status">Your next step</span>
               <p style={{ margin: "6px 0 0" }}>{ns.text}</p>

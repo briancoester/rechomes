@@ -5,6 +5,7 @@ import { signTour } from "@/lib/tourToken";
 import { isTourJourney, LAST_BUTTON_STAGE } from "@/lib/tourStages";
 import { blockText } from "@/lib/tourText";
 import { nextStepFor } from "@/lib/nextStep";
+import StageTracker from "@/components/StageTracker";
 import { addressLines } from "@/lib/address";
 import { displayPhone } from "@/lib/phone";
 import { joinList } from "@/lib/summary";
@@ -120,7 +121,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
             <div className="card">
               <h1 style={{ margin: 0 }}>{ad.line1}</h1>
               {ad.line2 && <p className="muted" style={{ margin: "4px 0 0", fontSize: "1.05rem" }}>{ad.line2}</p>}
-              <p className="muted small" style={{ margin: "10px 0 0" }}>{file.file_number} · {J.label}</p>
+              <p className="muted small" style={{ margin: "10px 0 0" }}>{file.file_number} · {J.label} · Opened {opened}</p>
             </div>
           );
         })()
@@ -132,6 +133,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       )}
 
+      <div id="progress" style={{ scrollMarginTop: 12 }}><StageTracker stages={J.stages as [string, string][]} index={stage} lost={file.status === "lost"} /></div>
+
       <div className="card" style={{ borderColor: "var(--harbor)", borderWidth: 2 }}>
         <span className={`status ${nextStep.href ? "" : "done"}`}>Your next step</span>
         <p style={{ marginTop: 8, fontSize: "1.05rem" }}>{nextStep.text}</p>
@@ -140,19 +143,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
           {tourable && nextStep.href !== tourUrl && <Link className="btn ghost" href={tourUrl}>Schedule a tour block</Link>}
           <a className="btn ghost" href="#messages">Send a message</a>
         </div>
-        <p className="muted small" style={{ margin: "12px 0 0" }}>Stage: <b>{J.stages[stage][0]}</b> · Opened {opened}</p>
       </div>
 
-      <details className="card" id="progress" style={{ scrollMarginTop: 12 }}>
-        <summary style={{ cursor: "pointer", fontWeight: 600 }}>Where you are: {J.stages[stage][0]}</summary>
-        <ol className="miles">
-          {J.stages.map(([title, desc], n) => (
-            <li key={title} className={n < stage ? "done" : n === stage ? "now" : ""}>
-              <div><b>{title}</b><span>{desc}</span></div>
-            </li>
-          ))}
-        </ol>
-      </details>
 
       <JumpNav items={[
         { id: "messages", label: "Messages" },
