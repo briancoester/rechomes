@@ -297,7 +297,7 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
             {GOAL_ORDER.map((g, i) => (
               <button key={g} ref={i === 0 ? firstTile : undefined} type="button"
                 className={"tile" + (GOAL_TEXT[g].accent ? " acc" : "")} aria-pressed={picked.includes(g)} onClick={() => toggle(g)}>
-                <GoalIcon k={g} /><b>{GOAL_TEXT[g].label}</b><span>{GOAL_TEXT[g].desc}</span>
+                <GoalIcon k={g} /><b>{GOAL_TEXT[g].campaign}</b><span>{GOAL_TEXT[g].promise}</span><em className="cta">{GOAL_TEXT[g].cta} &rarr;</em>
               </button>
             ))}
           </div>
@@ -313,26 +313,33 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
   return (
     <div className="stack">
       <p className="eyebrow">Free · No password · No obligation</p>
-      <h1 ref={heading} tabIndex={-1}>Your real estate needs. Your real estate connection.</h1>
+      <h1 ref={heading} tabIndex={-1}>Your Real Estate Needs. Your Real Estate Connection.</h1>
+      <p className="lead"><b>One account. One local team. Every real estate need.</b></p>
       <p className="lead">
-        REC.Homes can help you buy, sell, rent or finance real estate in Maryland, DC and Virginia.
-        When it comes to your real estate needs, we are your real estate connection.
+        Whether you&apos;re buying your first home, selling a property, finding a rental, exploring financing or renting out an
+        investment property, <a href="https://rec.homes/">REC.Homes</a> gives you a personalized plan and a dedicated local team to help
+        you move forward.
       </p>
+      <p className="lead">
+        Create your free real estate account, explore your options, review your documents and manage your progress, all in one place.
+      </p>
+      <p className="muted small" style={{ margin: "4px 0 0" }}>Serving Maryland, Washington, DC and Northern Virginia.</p>
 
       <section className="card track" aria-labelledby="h-new">
-        <h2 id="h-new">New here? Get started</h2>
+        <h2 id="h-new">New here? Start with your goal</h2>
         <p className="muted small">What would you like to do first? Choose one. You can add more anytime.</p>
         <div className="tiles" role="group" aria-labelledby="h-new">
           {GOAL_ORDER.map((g, i) => (
             <button key={g} ref={i === 0 ? firstTile : undefined} type="button"
               className={"tile" + (GOAL_TEXT[g].accent ? " acc" : "")} aria-pressed={picked.includes(g)} onClick={() => toggle(g)}>
-              <GoalIcon k={g} /><b>{GOAL_TEXT[g].label}</b><span>{GOAL_TEXT[g].desc}</span>
+              <GoalIcon k={g} /><b>{GOAL_TEXT[g].campaign}</b><span>{GOAL_TEXT[g].promise}</span><em className="cta">{GOAL_TEXT[g].cta} &rarr;</em>
             </button>
           ))}
         </div>
         <p className="err" role="alert">{err.goal}</p>
-        <button className="btn" type="button" onClick={chooseDone} style={{ marginTop: 6 }}>Get started</button>
+        <button className="btn" type="button" onClick={chooseDone} style={{ marginTop: 6 }}>{picked[0] ? GOAL_TEXT[picked[0]].cta : "Get started"}</button>
       </section>
+      <p className="lead" style={{ textAlign: "center", fontWeight: 600 }}>Your goals. Your timeline. Your real estate connection.</p>
 
       <section className="card track" aria-labelledby="h-ret">
         <h2 id="h-ret">Already have an account? Sign in</h2>

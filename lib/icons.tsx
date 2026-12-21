@@ -2,12 +2,17 @@
 export const GOAL_ORDER = ["buy", "sell", "rent", "finance", "listing"] as const;
 export type Goal = (typeof GOAL_ORDER)[number];
 
-export const GOAL_TEXT: Record<Goal, { label: string; desc: string; accent: boolean }> = {
-  buy: { label: "Buy", desc: "Find and purchase a home", accent: false },
-  sell: { label: "Sell", desc: "Get your home value and a plan", accent: true },
-  rent: { label: "Rent", desc: "Find a place to rent", accent: false },
-  finance: { label: "Finance", desc: "Pre-approval, refinance, loans", accent: true },
-  listing: { label: "List a rental", desc: "Rent out a property you own", accent: false },
+export const GOAL_TEXT: Record<Goal, { label: string; desc: string; accent: boolean; campaign: string; promise: string; cta: string }> = {
+  buy: { label: "Buy", desc: "Understand what you need to purchase your next home", accent: false,
+    campaign: "My Home Buying Plan", promise: "Understand what you need to purchase your next home", cta: "Create My Buying Plan" },
+  sell: { label: "Sell", desc: "Understand your home's value and potential net proceeds", accent: true,
+    campaign: "My Vestimate®", promise: "Understand your home's value and potential net proceeds", cta: "Get My Free Vestimate" },
+  rent: { label: "Rent", desc: "Organize your rental search and move-in timeline", accent: false,
+    campaign: "My Rental Plan", promise: "Organize your rental search and move-in timeline", cta: "Start My Rental Search" },
+  finance: { label: "Finance", desc: "Understand your financing options and next steps", accent: true,
+    campaign: "My Financing Plan", promise: "Understand your financing options and next steps", cta: "Explore My Options" },
+  listing: { label: "List a rental", desc: "Understand what your property could rent for", accent: false,
+    campaign: "My Rental Property Plan", promise: "Understand what your property could rent for", cta: "Get My Rental Analysis" },
 };
 
 export const isGoal = (k: string): k is Goal => (GOAL_ORDER as readonly string[]).includes(k);

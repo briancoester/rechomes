@@ -127,6 +127,7 @@ select{font:inherit}
 .tile:hover{border-color:#B9C6D6}
 .tile svg{width:26px;height:26px;stroke:var(--harbor);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tile.acc svg{stroke:var(--brass-deep)}
+.tile em.cta{font-style:normal;font-size:.82rem;font-weight:700;color:var(--harbor);margin-top:4px}.tile.acc em.cta{color:var(--brass-deep)}
 .tile b{font-size:1.02rem}.tile span{font-size:.84rem;color:var(--muted);line-height:1.35}
 .tile[aria-pressed="true"]{border-color:var(--harbor);box-shadow:0 0 0 3px rgba(11,99,184,.15);background:var(--harbor-soft)}
 .tile[aria-pressed="true"]::after{content:"✓";position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;

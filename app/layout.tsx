@@ -6,7 +6,7 @@ import { getMe, isStaffRole } from "@/lib/auth";
 export const metadata: Metadata = {
   metadataBase: new URL((process.env.NEXT_PUBLIC_SITE_URL || "https://my.rec.homes").replace(/\/$/, "")),
   title: "My.REC.Homes",
-  description: "Your real estate journey, in one place. Real Estate Connection.",
+  description: "One account. One local team. Every real estate need. Buy, sell, rent, finance or list a rental in Maryland, DC and Northern Virginia.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
