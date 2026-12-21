@@ -7,35 +7,35 @@
       "stages": [
         [
           "Home profile",
-          "What you told us about the property"
+          "Tell us about your home"
         ],
         [
           "Value report",
-          "As-is and as-repaired, prepared by your agent"
+          "Your as-is and as-repaired value, from your agent"
         ],
         [
           "Listing consultation",
-          "Walk the home together and set the plan"
+          "Walk the home together and set your price and plan"
         ],
         [
           "Prep the home",
-          "Repairs, cleaning, staging, photos"
+          "Repairs, cleaning, staging and photos that sell"
         ],
         [
           "Live on the market",
-          "On the MLS and REC.Homes"
+          "Showcased on the MLS and REC.Homes"
         ],
         [
           "Offers",
-          "Compare price, terms, and financing"
+          "Compare price, terms and financing, then choose"
         ],
         [
           "Under contract",
-          "Inspection, appraisal, buyer's loan"
+          "Inspection, appraisal and the buyer's loan"
         ],
         [
           "Closed",
-          "Keys handed over, proceeds paid"
+          "Keys handed over, proceeds in your hands"
         ]
       ],
       "folders": [
@@ -516,7 +516,7 @@
       "stages": [
         [
           "Buyer profile",
-          "What you're looking for and your budget"
+          "Tell us what you want and what you can spend"
         ],
         [
           "Schedule tours",
@@ -524,19 +524,19 @@
         ],
         [
           "Looking at homes",
-          "Touring, choosing homes, your buyer agreement and pre-approval, all at once"
+          "Tour, pick your favorite, sign your buyer agreement and get pre-approved"
         ],
         [
           "Offer",
-          "Write, negotiate, go under contract"
+          "Write a winning offer and negotiate to a contract"
         ],
         [
           "Under contract",
-          "Inspection, appraisal, loan"
+          "Inspection, appraisal and loan approval"
         ],
         [
           "Closing",
-          "Final walkthrough and settlement"
+          "Final walkthrough and signing at settlement"
         ],
         [
           "Keys",
@@ -969,7 +969,7 @@
       "stages": [
         [
           "Renter profile",
-          "What you need and what you can spend"
+          "Tell us what you need and what you can spend"
         ],
         [
           "Schedule tours",
@@ -977,11 +977,11 @@
         ],
         [
           "Looking at rentals",
-          "Touring, choosing rentals and getting your documents ready, all at once"
+          "Tour, pick your favorite and get your documents ready"
         ],
         [
           "Application",
-          "Apply with a complete package"
+          "Submit a complete, ready-to-approve package"
         ],
         [
           "Approved",
@@ -989,7 +989,7 @@
         ],
         [
           "Move-in",
-          "Keys and walkthrough"
+          "Keys in hand, walkthrough done"
         ]
       ],
       "folders": [
