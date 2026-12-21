@@ -1,1 +1,1 @@
-{"w":400,"h":300,"counties":[{"n":"District of Columbia","d":"M84.9,91.5L168.3,6L211.9,47.5L315.1,150.1L172.2,294L168.3,225.7L172.2,180.6Z"}],"cities":["Adams Morgan","Bloomingdale","Chevy Chase","Shaw","Washington, D.C."]}
+{"w":400,"h":300,"counties":[{"n":"District of Columbia","d":"M84.9,91.5L168.3,6L211.9,47.5L315.1,150.1L172.2,294L168.3,225.7L172.2,180.6Z"}],"cities":[{"n":"Adams Morgan","c":0},{"n":"Bloomingdale","c":0},{"n":"Chevy Chase","c":0},{"n":"Shaw","c":0},{"n":"Washington, D.C.","c":0}]}

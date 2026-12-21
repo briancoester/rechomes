@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import JumpNav from "@/components/JumpNav";
 import BackToTop from "@/components/BackToTop";
 import { displayPhone } from "@/lib/phone";
+import { joinList } from "@/lib/summary";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -76,7 +77,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
     s.fields.filter((f) => hasValue(d[f.k])).map((f) => {
       const v = d[f.k];
       const display = Array.isArray(v)
-        ? v.join(", ")
+        ? joinList(v)
         : v && typeof v === "object"
         ? Object.entries(v).map(([k, val]) => `${k}: ${val}`).join(" · ")
         : f.t === "money" ? money(v) || String(v) : String(v);

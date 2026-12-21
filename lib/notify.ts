@@ -4,6 +4,7 @@ import { journey } from "@/lib/framework";
 import { renderEmail, type Spec } from "@/lib/emailTemplate";
 import { sendSms } from "@/lib/sms";
 import { signCheckin } from "@/lib/checkinToken";
+import { answerFacts, contactFacts } from "@/lib/summary";
 
 /**
  * Email notifications. Every function here swallows its own errors: a failed email must never
@@ -20,7 +21,7 @@ type Mail = { to: string; subject: string; text: string; html?: string; replyTo?
 type Ctx = {
   fileId: string; number: string; journeyKey: string; goal: string;
   owner: { id: string; first_name: string | null; last_name: string | null; email: string; notify_email: boolean; phone: string | null; sms_consent: boolean };
-  team: string[];
+  team: string[]; data: Record<string, any>;
 };
 
 export const hi = (n?: string | null) => (n && n !== "Friend" ? n : "there");
@@ -51,7 +52,7 @@ export async function deliver(kind: string, fileId: string | null, m: Mail, thro
 
 async function load(fileId: string): Promise<Ctx | null> {
   const db = supabaseAdmin();
-  const { data: f } = await db.from("files").select("id, file_number, journey, owner_id").eq("id", fileId).single();
+  const { data: f } = await db.from("files").select("id, file_number, journey, owner_id, data").eq("id", fileId).single();
   if (!f) return null;
   const { data: owner } = await db.from("profiles")
     .select("id, first_name, last_name, email, notify_email, phone, sms_consent").eq("id", f.owner_id).single();
@@ -67,9 +68,12 @@ async function load(fileId: string): Promise<Ctx | null> {
   ]));
   return {
     fileId, number: f.file_number, journeyKey: f.journey, goal: journey(f.journey).label,
-    owner: owner as Ctx["owner"], team,
+    owner: owner as Ctx["owner"], team, data: (f as any).data ?? {},
   };
 }
+
+/** Contact details plus everything the client entered, for the summary tables in emails. */
+const summaryOf = (c: Ctx): [string, string][] => [...contactFacts(c.owner), ...answerFacts(c.journeyKey, c.data)];
 
 const fileUrl = (c: Ctx) => `${site()}/file/${c.fileId}`;
 const adminUrl = (c: Ctx) => `${site()}/admin/file/${c.fileId}`;
@@ -112,11 +116,12 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
           badge: { label: "Your file number", value: c.number },
           stepsTitle: "What happens next",
           steps: ["We match you with an agent who fits your goal.", "You finish your profile so we can hit the ground running.", "Track every step, share documents, and message your team right here."],
+          facts: answerFacts(c.journeyKey, c.data).length ? [["Goal", c.goal], ...summaryOf(c)] : undefined,
           cta: { label: "Open my file", url: fileUrl(c) },
         });
         await toTeam(c, kind, `New file ${c.number}: ${who} (${c.goal})`, {
           preheader: `${who} opened a ${c.goal} file.`, eyebrow: "New file", headline: `${who} just opened a file`,
-          facts: [["Client", who], ["Email", c.owner.email], ["Goal", c.goal], ["File", c.number]],
+          facts: [["File", c.number], ["Goal", c.goal], ...summaryOf(c)],
         });
         break;
 
@@ -126,14 +131,15 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
           eyebrow: "All set",
           headline: "You're set. Now we get to work.",
           greeting,
-          paragraphs: [`We have everything we need to start on ${c.goal.toLowerCase()}. Your agent is reviewing your information.`],
+          paragraphs: [`We have everything we need to start on ${c.goal.toLowerCase()}. Your agent is reviewing your information.`, "Here is a copy of what you told us. If anything needs fixing, open your file and update it."],
           stepsTitle: "Coming up",
+          facts: [["File", c.number], ["Goal", c.goal], ...summaryOf(c)],
           steps: ["Your agent reviews your profile and reaches out.", "Upload any documents you have. It speeds everything up.", "Watch your file move forward stage by stage."],
           cta: { label: "See my file", url: fileUrl(c) },
         });
         await toTeam(c, kind, `Intake complete: ${who} (${c.number})`, {
           preheader: `${who} finished the ${c.goal} intake.`, eyebrow: "Ready for review", headline: `${who} finished intake`,
-          facts: [["Client", who], ["Email", c.owner.email], ["Goal", c.goal], ["File", c.number]],
+          facts: [["File", c.number], ["Goal", c.goal], ...summaryOf(c)],
         });
         break;
 

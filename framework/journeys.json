@@ -1,5 +1,5 @@
 {
-  "version": "1.3.1",
+  "version": "1.4.0",
   "journeys": {
     "sell": {
       "label": "Sell a home",
@@ -609,13 +609,13 @@
               "l": "Which states?",
               "t": "states",
               "req": 1,
-              "hint": "Pick one or more"
+              "hint": "Tap the map. Pick as many as you like"
             },
             {
               "k": "areas",
               "l": "Where would you like to look?",
               "t": "places",
-              "hint": "Pick as many counties and cities as you like",
+              "hint": "Counties first, then the whole county or certain cities",
               "req": 1
             },
             {
@@ -1056,13 +1056,13 @@
               "l": "Which states?",
               "t": "states",
               "req": 1,
-              "hint": "Pick one or more"
+              "hint": "Tap the map. Pick as many as you like"
             },
             {
               "k": "areas",
               "l": "Where would you like to look?",
               "t": "places",
-              "hint": "Pick as many counties and cities as you like",
+              "hint": "Counties first, then the whole county or certain cities",
               "req": 1
             },
             {

@@ -1,6 +1,7 @@
 "use client";
 import { STATES, type Field as F } from "@/lib/framework";
 import PlacePicker from "./PlacePicker";
+import StatePicker from "./StatePicker";
 
 type Props = { f: F; value: any; onChange: (k: string, v: any) => void; data?: Record<string, any> };
 
@@ -22,18 +23,13 @@ export default function Field({ f, value, onChange, data }: Props) {
     case "states": {
       // Older answers held one state as text; keep it as the first pick.
       const arr: string[] = Array.isArray(value) ? value : value ? [String(value)] : [];
-      return group(
-        <div className="chips">
-          {STATES.map((o) => (
-            <button key={o} type="button" className="chip" aria-pressed={arr.includes(o)}
-              onClick={() => {
-                const on = arr.includes(o);
-                set(on ? arr.filter((x) => x !== o) : [...arr, o]);
-                // Taking a state off also takes its counties and cities off the list.
-                if (on && data && Array.isArray(data.areas)) onChange("areas", data.areas.filter((a: string) => !a.endsWith(`, ${o}`)));
-              }}>{o}</button>
-          ))}
-        </div>
+      return (
+        <StatePicker id={id} label={f.l} hint={f.hint} value={arr} onToggle={(o) => {
+          const on = arr.includes(o);
+          set(on ? arr.filter((x) => x !== o) : [...arr, o]);
+          // Taking a state off also takes its counties and cities off the list.
+          if (on && data && Array.isArray(data.areas)) onChange("areas", data.areas.filter((a: string) => !a.endsWith(`, ${o}`)));
+        }} />
       );
     }
     case "places": {

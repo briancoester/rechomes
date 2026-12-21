@@ -46,6 +46,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);flex-wrap:wrap}
 .seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:.88rem;min-height:44px;padding:8px 12px;cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
+/* Choice bars inside forms: every option shares the full width, so the whole bar is tappable and the labels sit centered. */
+.f .seg{display:flex;width:100%}
+.f .seg button{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;line-height:1.2}
 .seg button[aria-pressed="true"]{background:var(--harbor-soft);color:var(--harbor);font-weight:600}
 .gridrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}
 .plate{background:var(--plate);color:var(--plate-ink);border-radius:14px;padding:20px 18px 16px;

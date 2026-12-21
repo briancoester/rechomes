@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { displayPhone } from "@/lib/phone";
+import { joinList } from "@/lib/summary";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -50,7 +51,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   const facts = J.steps.flatMap((s) =>
     s.fields.filter((fl) => hasValue(d[fl.k])).map((fl) => {
       const v = d[fl.k];
-      const display = Array.isArray(v) ? v.join(", ")
+      const display = Array.isArray(v) ? joinList(v)
         : v && typeof v === "object" ? Object.entries(v).map(([k, val]) => `${k}: ${val}`).join(" · ")
         : fl.t === "money" ? money(v) || String(v) : String(v);
       return { label: fl.l.replace(/\?$/, ""), display };

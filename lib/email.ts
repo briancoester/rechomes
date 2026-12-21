@@ -6,6 +6,15 @@ import { renderEmail } from "@/lib/emailTemplate";
  */
 const FROM = process.env.EMAIL_FROM ?? "Real Estate Connection <team@my.rec.homes>";
 
+/**
+ * Copy of every outgoing email, so the office can see what clients receive. Set EMAIL_CC in Netlify to change the
+ * address, or to "off" to stop. Skipped when the message is already going to that address.
+ */
+const ccFor = (to: string) => {
+  const raw = (process.env.EMAIL_CC ?? process.env.OFFICE_EMAIL ?? "solutions@rec.homes").trim().toLowerCase();
+  return !raw || raw === "off" || raw === to.toLowerCase() ? undefined : [raw];
+};
+
 export async function sendEmail(args: { to: string; subject: string; text: string; html?: string; replyTo?: string }) {
   if (!process.env.RESEND_API_KEY) {
     console.log("[email not sent — no RESEND_API_KEY]", args.to, args.subject, "\n", args.text);
@@ -19,7 +28,7 @@ export async function sendEmail(args: { to: string; subject: string; text: strin
     },
     body: JSON.stringify({
       from: FROM, to: [args.to], subject: args.subject, text: args.text, html: args.html,
-      reply_to: args.replyTo,
+      reply_to: args.replyTo, cc: ccFor(args.to),
     }),
   });
   if (!res.ok) {
