@@ -30,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <img src="/rec-homes-logo.png" alt="rec.homes" />
               <span className="brand-sub">my.rec.homes</span>
             </Link>
+            {!me && <a className="loginlink" href="/#signin">Client login</a>}
             {me && (
               <span style={{ display: "flex", gap: 4, alignItems: "center" }}>
                 {isStaffRole(me.role) && (

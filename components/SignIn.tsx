@@ -88,6 +88,23 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
     return () => clearTimeout(t);
   }, [wait]);
 
+  // "Client login" in the top bar links to /#signin: jump to the email box and focus it.
+  useEffect(() => {
+    if (staff || agent) return;
+    const jump = () => {
+      if (window.location.hash !== "#signin") return;
+      setView("home");
+      setTimeout(() => {
+        document.getElementById("signin")?.scrollIntoView({ block: "start", behavior: "smooth" });
+        r.ret.current?.focus({ preventScroll: true });
+      }, 60);
+    };
+    jump();
+    window.addEventListener("hashchange", jump);
+    return () => window.removeEventListener("hashchange", jump);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staff, agent]);
+
   useEffect(() => { if (view !== "home") heading.current?.focus({ preventScroll: true }); }, [view]);
 
   const toTop = () => { if (agent) document.getElementById("get-started-top")?.scrollIntoView({ block: "start" }); else window.scrollTo({ top: 0 }); };
@@ -341,7 +358,7 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
       </section>
       <p className="lead" style={{ textAlign: "center", fontWeight: 600 }}>Your goals. Your timeline. Your real estate connection.</p>
 
-      <section className="card track" aria-labelledby="h-ret">
+      <section className="card track" id="signin" style={{ scrollMarginTop: 12 }} aria-labelledby="h-ret">
         <h2 id="h-ret">Already have an account? Sign in</h2>
         <form onSubmit={returningDone} noValidate>
           {googleOn && (

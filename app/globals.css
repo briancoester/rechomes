@@ -170,3 +170,6 @@ input.bad,select.bad{border-color:#B33A3A}
 .faq p{padding:0 16px 14px;margin:0;color:var(--muted)}
 .agentrow{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit}
 .agentrow:hover{border-color:var(--harbor)}
+
+.loginlink{margin-left:auto;font-weight:700;font-size:.92rem;color:#fff;background:var(--harbor);border-radius:999px;padding:9px 18px;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(11,99,184,.3)}
+.loginlink:hover{background:var(--navy,#0A4A8F)}
