@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { reengageDueFiles } from "@/lib/reengage";
 import { checkinDueFiles } from "@/lib/checkin";
 import { tourInvitesDue } from "@/lib/tours";
+import { dripDue } from "@/lib/drip";
 
 /** Called once a day by the Netlify scheduled function. Guarded by CRON_SECRET. */
 export async function GET(req: Request) {
@@ -11,5 +12,6 @@ export async function GET(req: Request) {
   const woke = await reengageDueFiles();
   const checkins = await checkinDueFiles();
   const tours = await tourInvitesDue();
-  return NextResponse.json({ ok: true, woke, checkins, tours });
+  const lessons = await dripDue();
+  return NextResponse.json({ ok: true, woke, checkins, tours, lessons });
 }

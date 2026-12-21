@@ -15,7 +15,7 @@ const ccFor = (to: string) => {
   return !raw || raw === "off" || raw === to.toLowerCase() ? undefined : [raw];
 };
 
-export async function sendEmail(args: { to: string; subject: string; text: string; html?: string; replyTo?: string }) {
+export async function sendEmail(args: { to: string; subject: string; text: string; html?: string; replyTo?: string; headers?: Record<string, string> }) {
   if (!process.env.RESEND_API_KEY) {
     console.log("[email not sent — no RESEND_API_KEY]", args.to, args.subject, "\n", args.text);
     return { sent: false as const };
@@ -28,7 +28,7 @@ export async function sendEmail(args: { to: string; subject: string; text: strin
     },
     body: JSON.stringify({
       from: FROM, to: [args.to], subject: args.subject, text: args.text, html: args.html,
-      reply_to: args.replyTo, cc: ccFor(args.to),
+      reply_to: args.replyTo, cc: ccFor(args.to), headers: args.headers,
     }),
   });
   if (!res.ok) {

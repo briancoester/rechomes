@@ -18,7 +18,7 @@ import { signTour } from "@/lib/tourToken";
 export const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 export const office = () => (process.env.OFFICE_EMAIL || "solutions@rec.homes").toLowerCase();
 
-type Mail = { to: string; subject: string; text: string; html?: string; replyTo?: string };
+export type Mail = { to: string; subject: string; text: string; html?: string; replyTo?: string; headers?: Record<string, string> };
 type Ctx = {
   fileId: string; number: string; journeyKey: string; goal: string;
   owner: { id: string; first_name: string | null; last_name: string | null; email: string; notify_email: boolean; phone: string | null; sms_consent: boolean };

@@ -32,6 +32,11 @@ export type Spec = {
   cta?: { label: string; url: string };
   services?: boolean;       // the Buy / Sell / Rent / Finance strip (client emails)
   audience?: "client" | "team";
+  /** Marketing / education emails: the assigned professional's card, unsubscribe link and mailing address. */
+  agent?: { name: string; title?: string | null; tagline?: string | null; phone?: string | null; email?: string | null; photo?: string | null; url?: string | null };
+  unsubscribeUrl?: string;
+  address?: string;
+  fineprint?: string;
 };
 
 const wordmark = (size: number) =>
@@ -120,6 +125,20 @@ export function renderEmail(s: Spec): { html: string; text: string } {
       </td></tr></table>
     <p style="margin:12px 0 0;font-family:${SANS};font-size:12px;color:${C.muted};word-break:break-all;">Button not working? Paste this link into your browser:<br><a href="${esc(s.cta.url)}" style="color:${C.harbor};">${esc(s.cta.url)}</a></p>`);
 
+  if (s.agent) {
+    const a = s.agent;
+    const nm = a.url ? `<a href="${esc(a.url)}" style="color:${C.ink};text-decoration:none;">${esc(a.name)}</a>` : esc(a.name);
+    body.push(`
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:26px 0 0;border-top:1px solid ${C.line};"><tr>
+      ${a.photo ? `<td width="76" valign="top" style="padding:18px 14px 0 0;"><img src="${esc(a.photo)}" width="64" height="64" alt="${esc(a.name)}" style="display:block;width:64px;height:64px;border-radius:32px;object-fit:cover;border:0;"></td>` : ""}
+      <td valign="top" style="padding:18px 0 0;font-family:${SANS};">
+        <div style="font-size:11px;letter-spacing:1.5px;font-weight:bold;color:${C.brass};text-transform:uppercase;">Your ${a.title ? esc(a.title.toLowerCase()) : "guide"}</div>
+        <div style="font-family:${SERIF};font-size:18px;font-weight:bold;margin:2px 0;">${nm}</div>
+        ${a.tagline ? `<div style="font-size:13px;line-height:1.45;color:${C.muted};margin-bottom:4px;">${esc(a.tagline)}</div>` : ""}
+        <div style="font-size:13px;line-height:1.6;color:${C.ink};">${[a.phone ? esc(a.phone) : "", a.email ? `<a href="mailto:${esc(a.email)}" style="color:${C.harbor};">${esc(a.email)}</a>` : "", a.url ? `<a href="${esc(a.url)}" style="color:${C.harbor};">View profile</a>` : ""].filter(Boolean).join(" &nbsp;&middot;&nbsp; ")}</div>
+      </td></tr></table>`);
+  }
+
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><title>${esc(s.headline)}</title></head>
@@ -145,8 +164,8 @@ export function renderEmail(s: Spec): { html: string; text: string } {
     ${s.services && !team ? services() : ""}
     <tr><td style="background:${C.plate};padding:22px 28px;font-family:${SANS};">
       <div>${wordmark(16)}</div>
-      <div style="font-size:12px;line-height:1.6;color:${C.dim};margin-top:8px;">Real Estate Connection &middot; Equal Housing Opportunity<br>${team ? "You get these alerts because you're on the Real Estate Connection team." : "Questions? Message your team any time from your portal."}</div>
-      <div style="font-size:12px;margin-top:8px;"><a href="${site()}/privacy" style="color:${C.glow};text-decoration:none;">Privacy</a> &nbsp;&middot;&nbsp; <a href="${site()}/terms" style="color:${C.glow};text-decoration:none;">Terms</a></div>
+      <div style="font-size:12px;line-height:1.6;color:${C.dim};margin-top:8px;">Real Estate Connection &middot; Equal Housing Opportunity<br>${team ? "You get these alerts because you're on the Real Estate Connection team." : "Questions? Message your team any time from your portal."}${s.address ? `<br>${esc(s.address)}` : ""}${s.fineprint ? `<br>${esc(s.fineprint)}` : ""}</div>
+      <div style="font-size:12px;margin-top:8px;"><a href="${site()}/privacy" style="color:${C.glow};text-decoration:none;">Privacy</a> &nbsp;&middot;&nbsp; <a href="${site()}/terms" style="color:${C.glow};text-decoration:none;">Terms</a>${s.unsubscribeUrl ? ` &nbsp;&middot;&nbsp; <a href="${esc(s.unsubscribeUrl)}" style="color:${C.glow};text-decoration:none;">Unsubscribe</a>` : ""}</div>
     </td></tr>
   </table>
 </td></tr></table>
@@ -162,7 +181,11 @@ export function renderEmail(s: Spec): { html: string; text: string } {
   if (s.facts?.length) t.push(...s.facts.map(([k, v]) => `${k}: ${v}`), "");
   if (s.steps?.length) t.push((s.stepsTitle ?? "What happens next") + ":", ...s.steps.map((x, i) => `  ${i + 1}. ${x}`), "");
   if (s.cta) t.push(`${s.cta.label}: ${s.cta.url}`, "");
+  if (s.agent) t.push("--", [s.agent.name, s.agent.title, s.agent.phone, s.agent.email, s.agent.url].filter(Boolean).join(" | "), "");
   if (s.services && !team) t.push("Buy. Sell. Rent. Finance. All in one place: " + site(), "");
   t.push("Real Estate Connection", "Equal Housing Opportunity");
+  if (s.address) t.push(s.address);
+  if (s.fineprint) t.push(s.fineprint);
+  if (s.unsubscribeUrl) t.push(`Unsubscribe: ${s.unsubscribeUrl}`);
   return { html, text: t.join("\n") };
 }
