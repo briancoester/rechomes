@@ -5,6 +5,7 @@ import { signTour } from "@/lib/tourToken";
 import { isTourJourney, LAST_BUTTON_STAGE } from "@/lib/tourStages";
 import { blockText } from "@/lib/tourText";
 import { nextStepFor } from "@/lib/nextStep";
+import { addressLines } from "@/lib/address";
 import { displayPhone } from "@/lib/phone";
 import { joinList } from "@/lib/summary";
 import Link from "next/link";
@@ -54,8 +55,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   const stage = Math.min(file.stage_index, J.stages.length - 1);
   const left = J.steps.length - file.steps_done;
   const openTask = (tasks ?? []).find((t: any) => !t.completed_at);
-  const houseNumber = String(d.street ?? "").match(/^\s*(\d+[A-Za-z]?)/)?.[1];
-  const street = houseNumber ? String(d.street).replace(/^\s*\d+[A-Za-z]?\s*/, "") : d.street ?? "";
   const pro: any = assignment?.profiles;
   const tourable = isTourJourney(file.journey) && file.status !== "lost" && file.status !== "won" && file.stage_index <= LAST_BUTTON_STAGE;
   const { data: blocksRaw } = tourable
@@ -115,14 +114,16 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       <Link className="linkbtn" href="/portal" style={{ paddingLeft: 0 }}>← All files</Link>
 
       {d.street ? (
-        <>
-          <div className="plate" role="img" aria-label={String(d.street)}>
-            {houseNumber && <div className="num">{houseNumber}</div>}
-            <div className="street">{street}{d.unit ? `, ${d.unit}` : ""}</div>
-            <div className="city">{d.city}{d.state ? `, ${d.state}` : ""} {d.zip}</div>
-          </div>
-          <p className="muted small" style={{ marginTop: -4 }}>{file.file_number} · {J.label}</p>
-        </>
+        (() => {
+          const ad = addressLines(d);
+          return (
+            <div className="card">
+              <h1 style={{ margin: 0 }}>{ad.line1}</h1>
+              {ad.line2 && <p className="muted" style={{ margin: "4px 0 0", fontSize: "1.05rem" }}>{ad.line2}</p>}
+              <p className="muted small" style={{ margin: "10px 0 0" }}>{file.file_number} · {J.label}</p>
+            </div>
+          );
+        })()
       ) : (
         <div className="card">
           <span className="n muted small">{file.file_number}</span>

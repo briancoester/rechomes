@@ -1,3 +1,4 @@
+import { addressLines } from "@/lib/address";
 import journeysJson from "@/framework/journeys.json";
 import complianceJson from "@/framework/compliance.json";
 
@@ -47,7 +48,7 @@ export const money = (v: unknown): string => {
 
 export const fileTitle = (f: { journey: string; data: any }): string => {
   const d = f.data || {};
-  if (d.street) return d.street + (d.unit ? " " + d.unit : "");
+  if (d.street) return addressLines({ street: d.street, unit: d.unit }).line1;
   if (f.journey === "buy") return "Home search";
   if (f.journey === "rent") return "Rental search";
   if (d.purpose) return d.purpose;
