@@ -133,6 +133,18 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       )}
 
+      <JumpNav items={[
+        { id: "messages", label: "Messages" },
+        ...(clientOffers.length ? [{ id: "offers", label: "Offers" }] : []),
+        { id: "documents", label: "Documents" },
+        { id: "tasks", label: "To-do" },
+        { id: "progress", label: "Progress" },
+        ...(tourable ? [{ id: "tours", label: "Home tours" }] : []),
+        ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
+        { id: "team", label: file.journey === "finance" ? "Loan officer" : "Your agent" },
+        { id: "answers", label: "What you told us" },
+      ]} />
+
       <div id="progress" style={{ scrollMarginTop: 12 }}><StageTracker stages={J.stages as [string, string][]} index={stage} lost={file.status === "lost"} /></div>
 
       <div className="card" style={{ borderColor: "var(--harbor)", borderWidth: 2 }}>
@@ -146,17 +158,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       </div>
 
 
-      <JumpNav items={[
-        { id: "messages", label: "Messages" },
-        ...(clientOffers.length ? [{ id: "offers", label: "Offers" }] : []),
-        { id: "documents", label: "Documents" },
-        { id: "tasks", label: "To-do" },
-        { id: "progress", label: "Progress" },
-        ...(tourable ? [{ id: "tours", label: "Home tours" }] : []),
-        ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
-        { id: "team", label: file.journey === "finance" ? "Loan officer" : "Your agent" },
-        { id: "answers", label: "What you told us" },
-      ]} />
       <BackToTop />
 
       {file.status !== "lost" && (
