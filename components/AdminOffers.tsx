@@ -8,7 +8,7 @@ export type Offer = {
   id: string; received_on: string; buyer_name: string | null; buyer_agent: string | null; amount: number; financing: string | null;
   emd: number | null; emd_due_days: number | null; closing_date: string | null; inspection_days: number | null; financing_days: number | null;
   appraisal_contingency: boolean | null; sale_contingency: boolean | null; seller_concessions: number | null; expires_at: string | null;
-  status: string; notes: string | null; docs: OfferDoc[];
+  status: string; notes: string | null; client_emailed_at: string | null; docs: OfferDoc[];
 };
 
 const STATUS: Record<string, string> = { received: "Received", countered: "Countered", accepted: "Accepted", rejected: "Rejected", withdrawn: "Withdrawn", expired: "Expired" };
@@ -19,7 +19,7 @@ const yn = (v: boolean | null) => (v === null ? "" : v ? "Yes" : "No");
 const empty = { received_on: new Date().toLocaleDateString("en-CA"), buyer_name: "", buyer_agent: "", amount: "", financing: "", emd: "", emd_due_days: "", closing_date: "",
   inspection_days: "", financing_days: "", appraisal_contingency: "", sale_contingency: "", seller_concessions: "", expires_at: "", notes: "" };
 
-export default function AdminOffers({ fileId, offers }: { fileId: string; offers: Offer[] }) {
+export default function AdminOffers({ fileId, offers, clientName }: { fileId: string; offers: Offer[]; clientName: string }) {
   const router = useRouter();
   const supabase = supabaseBrowser();
   const picker = useRef<HTMLInputElement>(null);
@@ -27,6 +27,7 @@ export default function AdminOffers({ fileId, offers }: { fileId: string; offers
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ ...empty });
   const [files, setFiles] = useState<File[]>([]);
+  const [sendMail, setSendMail] = useState(true); const [line, setLine] = useState("");
   const [busy, setBusy] = useState(""); const [err, setErr] = useState(""); const [ok, setOk] = useState("");
   const set = (k: string, v: string) => setF((x) => ({ ...x, [k]: v }));
 
@@ -56,8 +57,10 @@ export default function AdminOffers({ fileId, offers }: { fileId: string; offers
     const j = await call({ action: "create", offer: f });
     if (!j) return setBusy("");
     const n = files.length ? await attach(j.id, files) : 0;
-    setBusy(""); setOk(`Offer saved${n ? ` with ${n} document${n > 1 ? "s" : ""}` : ""}.`);
-    setF({ ...empty }); setFiles([]); setOpen(false); router.refresh();
+    let mailed = false;
+    if (sendMail) mailed = !!(await call({ action: "send", offerId: j.id, message: line }));
+    setBusy(""); setOk(`Offer saved${n ? ` with ${n} document${n > 1 ? "s" : ""}` : ""}${mailed ? `, and a summary was emailed to ${clientName}` : ""}.`);
+    setF({ ...empty }); setFiles([]); setLine(""); setOpen(false); router.refresh();
   }
   async function more(e: React.ChangeEvent<HTMLInputElement>) {
     const list = Array.from(e.target.files ?? []); const id = addTo.current;
@@ -71,6 +74,12 @@ export default function AdminOffers({ fileId, offers }: { fileId: string; offers
     if (!d) return;
     const { data } = await supabase.storage.from("documents").createSignedUrl(d.storage_path, 60);
     if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener");
+  }
+  async function email(id: string, again: boolean) {
+    if (again && !confirm(`Email ${clientName} this offer again?`)) return;
+    setBusy("m" + id); setErr(""); setOk("");
+    if (await call({ action: "send", offerId: id })) { setOk(`Summary emailed to ${clientName}.`); router.refresh(); }
+    setBusy("");
   }
   async function status(id: string, s: string) { setBusy("s" + id); if (await call({ action: "status", offerId: id, status: s })) router.refresh(); setBusy(""); }
   async function remove(id: string) {
@@ -121,14 +130,16 @@ export default function AdminOffers({ fileId, offers }: { fileId: string; offers
             <label className="f">Seller concessions ($)<input inputMode="decimal" value={f.seller_concessions} onChange={(e) => set("seller_concessions", e.target.value.replace(/[^\d.]/g, ""))} /></label>
             <label className="f">Offer expires<input type="datetime-local" value={f.expires_at} onChange={(e) => set("expires_at", e.target.value)} /></label>
           </div>
-          <label className="f">Notes<textarea rows={3} value={f.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Escalation clause, rent-back, inspections waived, anything else" /></label>
+          <label className="f">Notes <span className="hint">Staff only. Never sent to {clientName}.</span><textarea rows={3} value={f.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Escalation clause, rent-back, inspections waived, anything else" /></label>
           <div>
             <button type="button" className="btn ghost sm" onClick={() => { addTo.current = null; const i = document.createElement("input"); i.type = "file"; i.multiple = true; i.onchange = () => setFiles((x) => [...x, ...Array.from(i.files ?? [])]); i.click(); }}>+ Attach the offer and addenda</button>
             {files.map((x, n) => <p key={n} className="small" style={{ margin: "4px 0 0" }}>{x.name} <button type="button" className="linkbtn" onClick={() => setFiles((l) => l.filter((_, k) => k !== n))}>remove</button></p>)}
           </div>
+          <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={sendMail} onChange={(e) => setSendMail(e.target.checked)} style={{ width: "auto" }} /> Email {clientName} a summary of this offer, with a link to view and download it</label>
+          {sendMail && <label className="f" style={{ marginTop: 0 }}>A line from you <span className="hint">Optional. Shown at the top of the email.</span><textarea rows={2} value={line} onChange={(e) => setLine(e.target.value)} placeholder="Good news, we have a strong offer. Let's talk tonight." /></label>}
           <p className="err" role="alert" style={{ margin: 0 }}>{err}</p>
           <div className="actions"><button className="btn ghost" onClick={() => { setOpen(false); setErr(""); }}>Cancel</button>
-            <button className="btn" disabled={busy === "save"} onClick={save}>{busy === "save" ? "Saving…" : "Save offer"}</button></div>
+            <button className="btn" disabled={busy === "save"} onClick={save}>{busy === "save" ? "Saving…" : sendMail ? "Save and email" : "Save offer"}</button></div>
         </div>
       )}
       {!open && err && <p className="err" role="alert" style={{ margin: 0 }}>{err}</p>}
@@ -163,6 +174,7 @@ export default function AdminOffers({ fileId, offers }: { fileId: string; offers
           <div className="actions" style={{ flexWrap: "wrap", marginTop: 10 }}>
             {o.docs.map((d) => <button key={d.id} type="button" className="btn ghost sm" onClick={() => openDoc(d.id)}>{d.name}</button>)}
             <button type="button" className="btn ghost sm" disabled={busy === "add" + o.id} onClick={() => { addTo.current = o.id; picker.current?.click(); }}>{busy === "add" + o.id ? "Uploading…" : "+ Add documents"}</button>
+            <button type="button" className="btn ghost sm" disabled={busy === "m" + o.id} onClick={() => email(o.id, !!o.client_emailed_at)}>{busy === "m" + o.id ? "Sending…" : o.client_emailed_at ? `Emailed ${day(o.client_emailed_at)}. Send again` : `Email ${clientName}`}</button>
             <button type="button" className="btn ghost sm" disabled={busy === "d" + o.id} onClick={() => remove(o.id)}>Remove</button>
           </div>
         </div>

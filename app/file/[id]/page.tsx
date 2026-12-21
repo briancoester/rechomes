@@ -9,7 +9,8 @@ import { displayPhone } from "@/lib/phone";
 import { joinList } from "@/lib/summary";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
+import ClientOffers, { type ClientOffer } from "@/components/ClientOffers";
 import { journey, fileTitle, money, hasValue, JOURNEYS } from "@/lib/framework";
 import Thread from "@/components/Thread";
 import Documents from "@/components/Documents";
@@ -80,6 +81,19 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   });
   const opened = new Date(file.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 
+  // Offers are staff-only in the database (internal notes live there), so the seller's view is built here
+  // from the safe columns, after the file itself passed the owner's own access check above.
+  let clientOffers: ClientOffer[] = [];
+  if (file.journey === "sell") {
+    const adm = supabaseAdmin();
+    const [{ data: os }, { data: od }] = await Promise.all([
+      adm.from("offers").select("id, received_on, buyer_name, buyer_agent, amount, financing, emd, emd_due_days, closing_date, inspection_days, financing_days, appraisal_contingency, sale_contingency, seller_concessions, expires_at, status")
+        .eq("file_id", file.id).is("deleted_at", null).order("received_on", { ascending: false }).order("created_at", { ascending: false }),
+      adm.from("documents").select("id, name, offer_id").eq("file_id", file.id).is("deleted_at", null).not("offer_id", "is", null).order("created_at"),
+    ]);
+    clientOffers = (os ?? []).map((o: any) => ({ ...o, docs: (od ?? []).filter((d: any) => d.offer_id === o.id).map((d: any) => ({ id: d.id, name: d.name })) }));
+  }
+
   const facts = J.steps.flatMap((s) =>
     s.fields.filter((f) => hasValue(d[f.k])).map((f) => {
       const v = d[f.k];
@@ -137,6 +151,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
 
       <JumpNav items={[
         { id: "messages", label: "Messages" },
+        ...(clientOffers.length ? [{ id: "offers", label: "Offers" }] : []),
         { id: "documents", label: "Documents" },
         { id: "tasks", label: "To-do" },
         { id: "progress", label: "Progress" },
@@ -202,6 +217,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       )}
 
+
+      {clientOffers.length > 0 && <div className="card" id="offers" style={{ scrollMarginTop: 12 }}><ClientOffers offers={clientOffers} /></div>}
 
       <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={messages ?? []} /></div>
 

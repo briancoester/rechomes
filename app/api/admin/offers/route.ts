@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
+import { notify } from "@/lib/notify";
 
 const STATUSES = ["received", "countered", "accepted", "rejected", "withdrawn", "expired"];
 const num = (v: any) => (v === "" || v === null || v === undefined || isNaN(Number(v)) ? null : Number(v));
@@ -41,6 +42,14 @@ export async function POST(req: Request) {
     if (error || !data) return NextResponse.json({ error: error?.message ?? "Could not save." }, { status: 400 });
     await logEvent({ fileId: file.id, profileId: user.id, actor: "professional", type: "offer.logged", payload: { amount, offer_id: data.id } });
     return NextResponse.json({ ok: true, id: data.id });
+  }
+
+  if (b.action === "send") {
+    const { data: o } = await supabase.from("offers").select("id").eq("id", b.offerId).eq("file_id", file.id).is("deleted_at", null).single();
+    if (!o) return NextResponse.json({ error: "Offer not found." }, { status: 404 });
+    await notify("offer_received", file.id, { offerId: o.id, body: typeof b.message === "string" ? b.message.slice(0, 1500) : undefined });
+    await logEvent({ fileId: file.id, profileId: user.id, actor: "professional", type: "offer.emailed", payload: { offer_id: o.id } });
+    return NextResponse.json({ ok: true });
   }
 
   if (b.action === "status") {

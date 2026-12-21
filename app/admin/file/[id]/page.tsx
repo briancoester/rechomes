@@ -179,7 +179,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
 
       {f.journey === "sell" && (
         <div className="card" id="offers" style={{ scrollMarginTop: 12 }}>
-          <AdminOffers fileId={f.id} offers={offers} />
+          <AdminOffers fileId={f.id} offers={offers} clientName={owner?.first_name && owner.first_name !== "Friend" ? owner.first_name : "the client"} />
         </div>
       )}
 

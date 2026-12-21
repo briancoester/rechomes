@@ -6,6 +6,7 @@ import { sendSms } from "@/lib/sms";
 import { signCheckin } from "@/lib/checkinToken";
 import { answerFacts, contactFacts } from "@/lib/summary";
 import { signTour } from "@/lib/tourToken";
+import { offerFacts, usd, offerDay, OFFER_STATUS, type OfferRow } from "@/lib/offerText";
 
 /**
  * Email notifications. Every function here swallows its own errors: a failed email must never
@@ -76,6 +77,13 @@ async function load(fileId: string): Promise<Ctx | null> {
 /** Contact details plus everything the client entered, for the summary tables in emails. */
 const summaryOf = (c: Ctx): [string, string][] => [...contactFacts(c.owner), ...answerFacts(c.journeyKey, c.data)];
 
+
+async function agentEmail(fileId: string): Promise<string | null> {
+  const { data } = await supabaseAdmin().from("assignments").select("profiles:professional_id (email)")
+    .eq("file_id", fileId).eq("role", "agent").is("released_at", null).limit(1);
+  return (data?.[0] as any)?.profiles?.email ?? null;
+}
+
 /** The agent assigned to a file, by name, for emails that speak for them. */
 async function agentName(fileId: string): Promise<string | null> {
   const { data } = await supabaseAdmin().from("assignments").select("profiles:professional_id (first_name, last_name)")
@@ -103,9 +111,9 @@ export type Kind =
   | "file_opened" | "intake_complete" | "document_uploaded_by_client" | "document_uploaded_by_team"
   | "client_message" | "team_message" | "stage_changed" | "appointment_confirmed"
   | "note_added" | "file_updated" | "file_lost" | "file_snoozed" | "snooze_ended"
-  | "docs_delivered" | "checkin" | "checkin_reply" | "tour_invite" | "tour_requested" | "tour_update";
+  | "docs_delivered" | "checkin" | "checkin_reply" | "tour_invite" | "tour_requested" | "tour_update" | "offer_received";
 
-export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string; author?: string; step?: string; progress?: string; by?: string } = {}) {
+export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string; author?: string; step?: string; progress?: string; by?: string; offerId?: string } = {}) {
   try {
     const c = await load(fileId);
     if (!c) return;
@@ -246,6 +254,34 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
         if (c.owner.sms_consent && c.owner.phone)
           await sendSms({ to: c.owner.phone, fileId: c.fileId, kind: "docs",
             body: `Real Estate Connection: ${names.length > 1 ? "your documents are" : "your " + (names[0] ?? "document") + " is"} ready. Open it here: ${fileUrl(c)} Reply STOP to opt out.` });
+        break;
+      }
+
+      case "offer_received": {
+        const db = supabaseAdmin();
+        const { data: o } = await db.from("offers").select("*").eq("id", extra.offerId ?? "").eq("file_id", c.fileId).is("deleted_at", null).single();
+        if (!o) break;
+        const { data: od } = await db.from("documents").select("name").eq("offer_id", o.id).is("deleted_at", null).order("created_at");
+        const docNames = (od ?? []).map((x: any) => x.name);
+        const addr = String(c.data?.street ?? "").trim();
+        const row = o as unknown as OfferRow;
+        const decided = row.status !== "received";
+        const subject = decided ? `Update on your offer: ${usd(row.amount)} ${addr ? "on " + addr : ""}`.trim() + ` (${c.number})` : `You received an offer: ${usd(row.amount)}${addr ? " on " + addr : ""} (${c.number})`;
+        await toClient(c, kind, subject, {
+          preheader: `${usd(row.amount)}, closing ${offerDay(row.closing_date) || "date to be set"}. Terms and documents are in your file.`,
+          eyebrow: decided ? `Offer ${OFFER_STATUS[row.status].toLowerCase()}` : "New offer",
+          headline: decided ? `Your ${usd(row.amount)} offer is ${OFFER_STATUS[row.status].toLowerCase()}.` : `You received an offer of ${usd(row.amount)}.`,
+          greeting,
+          paragraphs: [
+            extra.body?.trim() ? extra.body.trim() : (decided ? "Here is where this offer stands, with its terms." : `An offer came in on ${addr || "your home"}. Here are the terms. Your agent will walk through them with you and answer questions.`),
+            "Sign in to your file to open the full offer and every attached document. They are stored there privately.",
+          ],
+          facts: offerFacts(row),
+          ...(docNames.length ? { list: { title: "In your file", items: docNames } } : {}),
+          cta: { label: "View the offer and documents", url: `${fileUrl(c)}#offers` }, services: false,
+          fineprint: "This summary is for your convenience. The signed documents control.",
+        }, 0, false, (await agentEmail(c.fileId)) ?? undefined);
+        await db.from("offers").update({ client_emailed_at: new Date().toISOString() }).eq("id", o.id);
         break;
       }
 
