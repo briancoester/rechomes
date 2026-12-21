@@ -10,6 +10,7 @@ import AdminFilePanel from "@/components/AdminFilePanel";
 import AdminDocuments from "@/components/AdminDocuments";
 import JumpNav from "@/components/JumpNav";
 import AdminTours from "@/components/AdminTours";
+import AdminOffers, { type Offer } from "@/components/AdminOffers";
 import { blockText } from "@/lib/tourText";
 import RequestRow, { type AdminReq } from "@/components/RequestRow";
 
@@ -19,7 +20,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   const me = await requireStaff();
   const supabase = supabaseServer();
 
-  const [file, messages, notes, docs, tasks, report, assignment, pros, events] = await Promise.all([
+  const [file, messages, notes, docs, tasks, report, assignment, pros, events, offerRows, offerDocs] = await Promise.all([
     supabase.from("files").select("*, profiles:owner_id (first_name, last_name, email, phone, sms_consent)")
       .eq("id", params.id).single(),
     supabase.from("messages").select("id, author_kind, body, created_at")
@@ -27,7 +28,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
     supabase.from("notes").select("id, body, created_at, profiles:author_id (first_name)")
       .eq("file_id", params.id).order("created_at", { ascending: false }),
     supabase.from("documents").select("id, folder, name, created_at")
-      .eq("file_id", params.id).is("deleted_at", null).order("created_at", { ascending: false }),
+      .eq("file_id", params.id).is("deleted_at", null).is("offer_id", null).order("created_at", { ascending: false }),
     supabase.from("tasks").select("id, label, completed_at").eq("file_id", params.id).order("created_at"),
     supabase.from("reports").select("low_value, high_value, narrative, delivered_at")
       .eq("file_id", params.id).not("delivered_at", "is", null)
@@ -38,7 +39,10 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
       .in("role", ["agent", "loan_officer", "staff", "admin"]).order("first_name"),
     supabase.from("events").select("type, payload, created_at, actor_kind")
       .eq("file_id", params.id).order("created_at", { ascending: false }).limit(25),
+    supabase.from("offers").select("*").eq("file_id", params.id).is("deleted_at", null).order("received_on", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("documents").select("id, name, offer_id").eq("file_id", params.id).is("deleted_at", null).not("offer_id", "is", null).order("created_at"),
   ]);
+  const offers: Offer[] = (offerRows.data ?? []).map((o: any) => ({ ...o, docs: (offerDocs.data ?? []).filter((d: any) => d.offer_id === o.id).map((d: any) => ({ id: d.id, name: d.name })) }));
 
   if (file.error || !file.data) notFound();
   const { data: reqRows } = await supabase.from("service_requests")
@@ -107,6 +111,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           { id: "report", label: f.journey === "listing" ? "Rent analysis" : "Value report" },
           { id: "thread", label: "Thread", count: (messages.data ?? []).length },
           ...(["buy", "rent"].includes(f.journey) ? [{ id: "tours", label: "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
+          ...(f.journey === "sell" ? [{ id: "offers", label: "Offers", count: offers.length }] : []),
           { id: "services", label: "Service requests", count: (reqRows ?? []).length },
           { id: "documents", label: "Documents", count: (docs.data ?? []).length },
           { id: "intake", label: "Intake answers" },
@@ -172,10 +177,16 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
             </div>}
       </div>
 
+      {f.journey === "sell" && (
+        <div className="card" id="offers" style={{ scrollMarginTop: 12 }}>
+          <AdminOffers fileId={f.id} offers={offers} />
+        </div>
+      )}
+
       <div className="card" id="documents" style={{ scrollMarginTop: 12 }}>
         <AdminDocuments
           fileId={f.id}
-          folders={J.folders.map((x: any) => x[0])}
+          folders={J.folders.map((x: any) => x[0]).filter((x: string) => x !== "Offers")}
           quick={["sell", "listing"].includes(f.journey) ? ["CMA letter", "CMA", "Tax record"] : []}
           docs={(docs.data ?? []) as any}
           canText={!!(owner?.sms_consent && owner?.phone)}

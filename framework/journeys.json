@@ -65,6 +65,11 @@
           "agent"
         ],
         [
+          "Offers",
+          "Offers received on your home, with the key terms.",
+          "agent"
+        ],
+        [
           "Repair estimates",
           "Contractor quotes for recommended work.",
           "both"
