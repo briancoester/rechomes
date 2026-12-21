@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import JumpNav from "@/components/JumpNav";
 import BackToTop from "@/components/BackToTop";
+import { signTour } from "@/lib/tourToken";
 import { displayPhone } from "@/lib/phone";
 import { joinList } from "@/lib/summary";
 import Link from "next/link";
@@ -119,6 +120,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         { id: "documents", label: "Documents" },
         { id: "tasks", label: "To-do" },
         { id: "progress", label: "Progress" },
+        ...(file.journey === "buy" ? [{ id: "tours", label: "Home tours" }] : []),
         { id: "appointments", label: "Appointments" },
         ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
         { id: "team", label: file.journey === "finance" ? "Loan officer" : "Your agent" },
@@ -152,6 +154,14 @@ export default async function FilePage({ params }: { params: { id: string } }) {
           <p className="disclaim">
             An agent&apos;s opinion of value based on comparable {file.journey === "listing" ? "rents" : "sales"}. Not a licensed appraisal.
           </p>
+        </div>
+      )}
+
+      {file.journey === "buy" && file.status !== "lost" && (
+        <div className="card" id="tours" style={{ scrollMarginTop: 12 }}>
+          <h2>Home tours</h2>
+          <p className="muted" style={{ marginTop: 6 }}>Block a day to see homes. We can tour up to 10 in a day, listed by any agent.</p>
+          <Link className="btn" href={`/tours/${signTour(file.id)}`} style={{ marginTop: 12 }}>Schedule a tour block</Link>
         </div>
       )}
 

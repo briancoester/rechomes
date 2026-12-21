@@ -9,6 +9,8 @@ import { JOURNEYS, journey, fileTitle, money, hasValue } from "@/lib/framework";
 import AdminFilePanel from "@/components/AdminFilePanel";
 import AdminDocuments from "@/components/AdminDocuments";
 import JumpNav from "@/components/JumpNav";
+import AdminTours from "@/components/AdminTours";
+import { blockText } from "@/lib/tourText";
 import RequestRow, { type AdminReq } from "@/components/RequestRow";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +45,9 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   if (file.error || !file.data) notFound();
   const { data: reqRows } = await supabase.from("service_requests")
     .select("id, service, note, status, quote_amount, quote_note, created_at, file_id").eq("file_id", params.id).order("created_at", { ascending: false });
+  const { data: tourRows } = (file.data as any).journey === "buy"
+    ? await supabase.from("tour_blocks").select("id, day, part, status, note").eq("file_id", params.id).order("day", { ascending: true }).limit(60)
+    : { data: [] as any[] };
   const f: any = file.data;
   const J = JOURNEYS[f.journey] ?? journey(f.journey);
   const owner: any = f.profiles;
@@ -104,6 +109,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           { id: "addtask", label: "Add task" },
           { id: "report", label: f.journey === "listing" ? "Rent analysis" : "Value report" },
           { id: "thread", label: "Thread", count: (messages.data ?? []).length },
+          ...(f.journey === "buy" ? [{ id: "tours", label: "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
           { id: "services", label: "Service requests", count: (reqRows ?? []).length },
           { id: "documents", label: "Documents", count: (docs.data ?? []).length },
           { id: "intake", label: "Intake answers" },
@@ -149,6 +155,13 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           ))}
         </div>
       </div>
+
+      {f.journey === "buy" && (
+        <div className="card" id="tours" style={{ scrollMarginTop: 12 }}>
+          <h2>Home tours</h2>
+          <AdminTours rows={(tourRows ?? []).map((t: any) => ({ ...t, text: `${blockText(t.day, t.part)}` }))} />
+        </div>
+      )}
 
       <div className="card" id="services" style={{ scrollMarginTop: 12 }}>
         <h2>Service requests</h2>

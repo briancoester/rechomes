@@ -5,6 +5,7 @@ import { renderEmail, type Spec } from "@/lib/emailTemplate";
 import { sendSms } from "@/lib/sms";
 import { signCheckin } from "@/lib/checkinToken";
 import { answerFacts, contactFacts } from "@/lib/summary";
+import { signTour } from "@/lib/tourToken";
 
 /**
  * Email notifications. Every function here swallows its own errors: a failed email must never
@@ -75,6 +76,15 @@ async function load(fileId: string): Promise<Ctx | null> {
 /** Contact details plus everything the client entered, for the summary tables in emails. */
 const summaryOf = (c: Ctx): [string, string][] => [...contactFacts(c.owner), ...answerFacts(c.journeyKey, c.data)];
 
+/** The agent assigned to a file, by name, for emails that speak for them. */
+async function agentName(fileId: string): Promise<string | null> {
+  const { data } = await supabaseAdmin().from("assignments").select("profiles:professional_id (first_name, last_name)")
+    .eq("file_id", fileId).eq("role", "agent").is("released_at", null).limit(1);
+  const p: any = data?.[0]?.profiles;
+  const n = p ? [p.first_name, p.last_name].filter((x: string) => x && x !== "Friend").join(" ") : "";
+  return n || null;
+}
+
 const fileUrl = (c: Ctx) => `${site()}/file/${c.fileId}`;
 const adminUrl = (c: Ctx) => `${site()}/admin/file/${c.fileId}`;
 
@@ -93,7 +103,7 @@ export type Kind =
   | "file_opened" | "intake_complete" | "document_uploaded_by_client" | "document_uploaded_by_team"
   | "client_message" | "team_message" | "stage_changed" | "appointment_confirmed"
   | "note_added" | "file_updated" | "file_lost" | "file_snoozed" | "snooze_ended"
-  | "docs_delivered" | "checkin" | "checkin_reply";
+  | "docs_delivered" | "checkin" | "checkin_reply" | "tour_invite" | "tour_requested" | "tour_update";
 
 export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string; author?: string; step?: string; progress?: string; by?: string } = {}) {
   try {
@@ -265,6 +275,58 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
           facts: [["Client", who], ["Goal", c.goal], ["File", c.number]], cta: { label: "Open the file", url: adminUrl(c) },
         });
         break;
+
+      case "tour_invite": {
+        const agent = await agentName(c.fileId);
+        await toClient(c, kind, "Ready to tour? Block your day (up to 10 homes)", {
+          preheader: "Pick a day that works. We'll line up the homes.",
+          eyebrow: "Home tours",
+          headline: "Ready to see homes in person?",
+          greeting,
+          paragraphs: [
+            `Now is a great time to tour. Pick a block over the next 14 days and ${agent ? agent : "your agent"} will line up the homes.`,
+            "We can see up to 10 homes in a single day, listed by any agent. One team, every listing.",
+          ],
+          cta: { label: "Click here to schedule a block", url: `${site()}/tours/${signTour(c.fileId)}` },
+        }, 0, true, office());
+        break;
+      }
+
+      case "tour_requested":
+        await toClient(c, kind, `Your tour request is in (${c.number})`, {
+          preheader: "Your agent will confirm your time.",
+          eyebrow: "Request received",
+          headline: "Got it. We're lining up your tours.",
+          greeting,
+          paragraphs: ["Your agent will confirm by email. Time slots depend on which homes are available to show and on your agent's calendar, so we may suggest a nearby time."],
+          list: { title: "Your blocks", items: names },
+          ...(extra.body ? { quote: preview(extra.body) } : {}),
+          cta: { label: "See or change my blocks", url: `${site()}/tours/${signTour(c.fileId)}` },
+        });
+        await toTeam(c, kind, `Tour blocks requested: ${who} (${c.number})`, {
+          preheader: `${who} asked for ${names.length} tour block${plural ? "s" : ""}.`, eyebrow: "Tour request",
+          headline: `${who} wants to tour homes`,
+          paragraphs: ["Subject to the homes being available and your calendar. Confirm in the file, or message the client with another time."],
+          list: { title: "Blocks asked for", items: names }, ...(extra.body ? { quote: preview(extra.body) } : {}),
+          facts: [["Client", who], ["Email", c.owner.email], ["File", c.number]],
+          cta: { label: "Review and confirm", url: adminUrl(c) + "#tours" },
+        });
+        break;
+
+      case "tour_update": {
+        const ok = extra.stage === "confirmed";
+        await toClient(c, kind, ok ? `Your home tour is confirmed (${c.number})` : `About your tour request (${c.number})`, ok ? {
+          preheader: names[0] ?? "Your tour is set.", eyebrow: "Tour confirmed", headline: "You're on the calendar.", greeting,
+          paragraphs: ["Your agent confirmed this time and will send the list of homes ahead of it."],
+          list: { title: "Confirmed", items: names }, cta: { label: "Open my file", url: fileUrl(c) },
+        } : {
+          preheader: "That time didn't work. Pick another.", eyebrow: "Tour request", headline: "Let's find a better time.", greeting,
+          paragraphs: ["We couldn't make that block work with the homes and calendars involved. Please pick another, or reply to this email and we'll find one together."],
+          list: { title: "Not available", items: names },
+          cta: { label: "Pick another block", url: `${site()}/tours/${signTour(c.fileId)}` },
+        });
+        break;
+      }
 
       case "note_added":
         await toTeam(c, kind, `Note added to ${c.number} (${who})`, {

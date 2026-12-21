@@ -1,0 +1,43 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import TourPicker from "@/components/TourPicker";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { dayLabel, todayET, tourDays, verifyTour } from "@/lib/tours";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Schedule home tours · My.REC.Homes", robots: { index: false, follow: false } };
+
+/** Opened from the home tour email. Nothing is sent until the person taps the request button. */
+export default async function ToursPage({ params }: { params: { token: string } }) {
+  const fileId = verifyTour(params.token);
+  const db = supabaseAdmin();
+  const { data: f } = fileId
+    ? await db.from("files").select("id, journey, status, profiles:owner_id (first_name)").eq("id", fileId).maybeSingle() : { data: null };
+  if (!f || (f as any).journey !== "buy")
+    return (
+      <div className="stack">
+        <h1>This link has expired</h1>
+        <p className="lead">Sign in to see your file and schedule your tours.</p>
+        <Link className="btn" href="/">Sign in</Link>
+      </div>
+    );
+  if (f.status === "lost" || f.status === "won")
+    return (
+      <div className="stack">
+        <h1>This file is closed</h1>
+        <p className="lead">Message us from your file if plans change and we&apos;ll pick it back up.</p>
+        <Link className="btn" href={`/file/${f.id}`}>Open my file</Link>
+      </div>
+    );
+  const { data: blocks } = await db.from("tour_blocks").select("id, day, part, status").eq("file_id", f.id)
+    .in("status", ["requested", "confirmed"]).gte("day", todayET()).order("day");
+  const first = (f as any).profiles?.first_name;
+  return (
+    <div className="stack">
+      <h1>{first && first !== "Friend" ? `${first}, let's tour homes` : "Let's tour homes"}</h1>
+      <p className="lead">Pick the blocks of time that work for you over the next 14 days. We can see up to 10 homes in a single day, listed by any agent, so you see everything in one trip.</p>
+      <TourPicker token={params.token} days={tourDays().map((iso) => ({ iso, label: dayLabel(iso) }))} existing={(blocks ?? []) as any} />
+      <p className="fine">Your time is held as a request. It depends on the homes being available to show and on your agent&apos;s calendar, and we&apos;ll confirm by email. <Link href={`/file/${f.id}`}>Open my file</Link></p>
+    </div>
+  );
+}

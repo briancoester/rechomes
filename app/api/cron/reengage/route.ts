@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { reengageDueFiles } from "@/lib/reengage";
 import { checkinDueFiles } from "@/lib/checkin";
+import { tourInvitesDue } from "@/lib/tours";
 
 /** Called once a day by the Netlify scheduled function. Guarded by CRON_SECRET. */
 export async function GET(req: Request) {
@@ -9,5 +10,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Not allowed" }, { status: 401 });
   const woke = await reengageDueFiles();
   const checkins = await checkinDueFiles();
-  return NextResponse.json({ ok: true, woke, checkins });
+  const tours = await tourInvitesDue();
+  return NextResponse.json({ ok: true, woke, checkins, tours });
 }
