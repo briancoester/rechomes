@@ -295,11 +295,11 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
 
       case "tour_requested":
         await toClient(c, kind, `Your tour request is in (${c.number})`, {
-          preheader: "Your agent will confirm your time.",
+          preheader: "Your agent will reach out to set the actual tours.",
           eyebrow: "Request received",
           headline: "Got it. We're lining up your tours.",
           greeting,
-          paragraphs: ["Your agent will confirm by email. Time slots depend on which homes are available to show and on your agent's calendar, so we may suggest a nearby time."],
+          paragraphs: ["Your agent will reach out to set the actual tour times. Blocks depend on which homes are available to show and on your agent's calendar, so we may suggest a nearby time."],
           list: { title: "Your blocks", items: names },
           ...(extra.body ? { quote: preview(extra.body) } : {}),
           cta: { label: "See or change my blocks", url: `${site()}/tours/${signTour(c.fileId)}` },

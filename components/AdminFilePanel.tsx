@@ -3,15 +3,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Pro = { id: string; first_name: string; last_name: string | null; role: string };
-type Appt = { id: string; title: string; kind: string; starts_at: string; location: string | null;
-              status: string; client_confirmed_at: string | null };
 type Note = { id: string; body: string; created_at: string; profiles: any };
 
 export default function AdminFilePanel({
-  fileId, stages, stageIndex, journeyKey, pros, appts, notes, status, snoozedUntil, fileNumber, canDelete,
+  fileId, stages, stageIndex, journeyKey, pros, notes, status, snoozedUntil, fileNumber, canDelete,
 }: {
   fileId: string; stages: [string, string][]; stageIndex: number; journeyKey: string;
-  pros: Pro[]; appts: Appt[]; notes: Note[];
+  pros: Pro[]; notes: Note[];
   status: string; snoozedUntil: string | null; fileNumber: string; canDelete: boolean;
 }) {
   const router = useRouter();
@@ -28,7 +26,6 @@ export default function AdminFilePanel({
   const [assignee, setAssignee] = useState("");
   const [assignRole, setAssignRole] = useState("agent");
   const [rep, setRep] = useState({ low: "", high: "", narrative: "" });
-  const [appt, setAppt] = useState({ title: "", kind: "consultation", startsAt: "", location: "", details: "" });
 
   async function act(action: string, payload: any, tag: string) {
     setBusy(tag); setErr("");
@@ -99,69 +96,6 @@ export default function AdminFilePanel({
               if (await post("/api/admin/notes", { fileId, body: note }, "note")) setNote("");
             }}>
             {busy === "note" ? "Saving…" : "Add note"}
-          </button>
-        </div>
-      </div>
-
-      <div className="card" id="appointments" style={{ scrollMarginTop: 12 }}>
-        <h2>Appointments</h2>
-        {appts.length > 0 && (
-          <ul className="tasks">
-            {appts.map((a) => (
-              <li key={a.id} className={a.status === "cancelled" || a.status === "completed" ? "checked" : ""}>
-                <label>
-                  <b>{a.title}</b>
-                  <br />
-                  <span className="muted small">
-                    {new Date(a.starts_at).toLocaleString(undefined, {
-                      weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-                    {a.location ? ` · ${a.location}` : ""}
-                    {" · "}
-                    {a.client_confirmed_at ? "confirmed by client" : a.status}
-                  </span>
-                </label>
-                {["scheduled", "confirmed"].includes(a.status) && (
-                  <span style={{ display: "flex", gap: 6 }}>
-                    <button className="btn ghost sm"
-                      onClick={() => post("/api/admin/appointments", { id: a.id, status: "completed" }, "appt-" + a.id, "PATCH")}>
-                      Done
-                    </button>
-                    <button className="btn ghost sm"
-                      onClick={() => post("/api/admin/appointments", { id: a.id, status: "cancelled" }, "appt-" + a.id, "PATCH")}>
-                      Cancel
-                    </button>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <label className="f">What
-          <input value={appt.title} onChange={(e) => setAppt({ ...appt, title: e.target.value })}
-            placeholder="Listing consultation" /></label>
-        <div className="row">
-          <label className="f">Type
-            <select value={appt.kind} onChange={(e) => setAppt({ ...appt, kind: e.target.value })}>
-              {["consultation", "showing", "listing_appointment", "inspection", "appraisal",
-                "walkthrough", "closing", "call", "other"].map((k) => (
-                <option key={k} value={k}>{k.replace(/_/g, " ")}</option>
-              ))}
-            </select></label>
-          <label className="f">When
-            <input type="datetime-local" value={appt.startsAt}
-              onChange={(e) => setAppt({ ...appt, startsAt: e.target.value })} /></label>
-        </div>
-        <label className="f">Where<span className="hint">Address, or a meeting link</span>
-          <input value={appt.location} onChange={(e) => setAppt({ ...appt, location: e.target.value })} /></label>
-        <label className="f">Anything they should bring or know
-          <textarea value={appt.details} onChange={(e) => setAppt({ ...appt, details: e.target.value })} /></label>
-        <div className="actions" style={{ marginTop: 10 }}>
-          <button className="btn" disabled={!appt.title.trim() || !appt.startsAt || busy === "newappt"}
-            onClick={async () => {
-              const ok = await post("/api/admin/appointments", { fileId, ...appt }, "newappt");
-              if (ok) setAppt({ title: "", kind: "consultation", startsAt: "", location: "", details: "" });
-            }}>
-            {busy === "newappt" ? "Scheduling…" : "Schedule and notify"}
           </button>
         </div>
       </div>

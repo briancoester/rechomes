@@ -19,15 +19,13 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   const me = await requireStaff();
   const supabase = supabaseServer();
 
-  const [file, messages, notes, appts, docs, tasks, report, assignment, pros, events] = await Promise.all([
+  const [file, messages, notes, docs, tasks, report, assignment, pros, events] = await Promise.all([
     supabase.from("files").select("*, profiles:owner_id (first_name, last_name, email, phone, sms_consent)")
       .eq("id", params.id).single(),
     supabase.from("messages").select("id, author_kind, body, created_at")
       .eq("file_id", params.id).order("created_at"),
     supabase.from("notes").select("id, body, created_at, profiles:author_id (first_name)")
       .eq("file_id", params.id).order("created_at", { ascending: false }),
-    supabase.from("appointments").select("id, title, kind, starts_at, location, status, client_confirmed_at")
-      .eq("file_id", params.id).order("starts_at", { ascending: false }),
     supabase.from("documents").select("id, folder, name, created_at")
       .eq("file_id", params.id).is("deleted_at", null).order("created_at", { ascending: false }),
     supabase.from("tasks").select("id, label, completed_at").eq("file_id", params.id).order("created_at"),
@@ -102,7 +100,6 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         <JumpNav items={[
           { id: "message", label: "Message" },
           { id: "notes", label: "Notes", count: (notes.data ?? []).length },
-          { id: "appointments", label: "Appointments" },
           { id: "stage", label: "Stage" },
           { id: "status", label: "Status" },
           { id: "assign", label: "Assign" },
@@ -129,7 +126,6 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         stages={J.stages}
         stageIndex={f.stage_index}
         pros={(pros.data ?? []) as any}
-        appts={(appts.data ?? []) as any}
         notes={(notes.data ?? []) as any}
         status={f.status}
         snoozedUntil={f.snoozed_until ?? null}

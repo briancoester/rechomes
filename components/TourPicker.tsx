@@ -7,7 +7,7 @@ type Existing = { id: string; day: string; part: string; status: string };
 const PARTS = [["morning", "Morning", "9am to 12pm"], ["afternoon", "Afternoon", "12pm to 4pm"], ["evening", "Evening", "4pm to 7pm"], ["all_day", "All day", "9am to 5pm"]] as const;
 const label = (day: string, part: string, days: Day[]) => `${days.find((d) => d.iso === day)?.label ?? new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}, ${PARTS.find((p) => p[0] === part)?.[1].toLowerCase()}`;
 
-export default function TourPicker({ token, days, existing }: { token: string; days: Day[]; existing: Existing[] }) {
+export default function TourPicker({ token, days, existing, back }: { token: string; days: Day[]; existing: Existing[]; back?: string | null }) {
   const router = useRouter();
   const [picked, setPicked] = useState<string[]>([]);   // "2026-12-23|morning"
   const [note, setNote] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [done, setDone] = useState(0);
@@ -21,7 +21,9 @@ export default function TourPicker({ token, days, existing }: { token: string; d
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(j.error || "We couldn't send that. Please try again.");
-    setDone(picked.length); setPicked([]); setNote(""); router.refresh();
+    setDone(picked.length); setPicked([]); setNote("");
+    // Sent from the portal or a file? Go straight back to it after a moment, so they see the confirmation.
+    if (back) setTimeout(() => router.push(back), 1400); else router.refresh();
   }
   async function cancel(id: string) {
     setBusy(true); setErr("");
@@ -36,7 +38,7 @@ export default function TourPicker({ token, days, existing }: { token: string; d
       {done > 0 && (
         <div className="card" role="status" style={{ borderColor: "var(--harbor)", borderWidth: 2 }}>
           <b>Request sent.</b>
-          <p className="small" style={{ marginTop: 6 }}>Your agent has {done === 1 ? "your block" : `your ${done} blocks`} and will confirm by email. You can add more below.</p>
+          <p className="small" style={{ marginTop: 6 }}>Your agent has {done === 1 ? "your block" : `your ${done} blocks`} and will reach out to set the actual tour times.{back ? " Taking you back now…" : " You can add more below."}</p>
         </div>
       )}
       {existing.length > 0 && (

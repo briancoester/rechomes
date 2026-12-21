@@ -5,6 +5,10 @@ import { JOURNEYS, fileTitle } from "@/lib/framework";
 import { GOAL_ORDER, GOAL_TEXT, GoalIcon } from "@/lib/icons";
 import ServiceRequests from "@/components/ServiceRequests";
 import type { Req } from "@/lib/services";
+import QuickMessage from "@/components/QuickMessage";
+import { nextStepFor } from "@/lib/nextStep";
+import { signTour } from "@/lib/tourToken";
+import { isTourJourney, LAST_BUTTON_STAGE } from "@/lib/tourStages";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +23,22 @@ export default async function Portal() {
   // RLS limits this to files the user owns, collaborates on, or is assigned to.
   const { data: files } = await supabase
     .from("files")
-    .select("id, file_number, journey, stage_index, steps_done, data")
+    .select("id, file_number, journey, stage_index, steps_done, status, snoozed_until, created_at, data")
     .order("created_at", { ascending: false });
 
   const list = files ?? [];
+  const ids = list.map((f: any) => f.id);
+  const none = { data: [] as any[] };
+  const [{ data: openTasks }, { data: docRows }, { data: reportRows }, { data: blockRows }, { data: pros }] = ids.length
+    ? await Promise.all([
+        supabase.from("tasks").select("file_id, label").in("file_id", ids).is("completed_at", null).order("created_at"),
+        supabase.from("documents").select("file_id").in("file_id", ids).is("deleted_at", null),
+        supabase.from("reports").select("file_id").in("file_id", ids).not("delivered_at", "is", null),
+        supabase.from("tour_blocks").select("file_id, day, part, status").in("file_id", ids).in("status", ["requested", "confirmed"]).order("day"),
+        supabase.from("assignments").select("file_id, profiles:professional_id (first_name)").in("file_id", ids).is("released_at", null).eq("is_primary", true),
+      ])
+    : [none, none, none, none, none];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const { data: reqs } = await supabase.from("service_requests")
     .select("id, service, note, status, quote_amount, quote_note, created_at, file_id")
     .eq("owner_id", user.id).order("created_at", { ascending: false }).limit(30);
@@ -45,17 +61,39 @@ export default async function Portal() {
 
       {list.map((f: any) => {
         const J = JOURNEYS[f.journey];
-        const pct = Math.round((f.steps_done / J.steps.length) * 100);
-        const stage = J.stages[Math.min(f.stage_index, J.stages.length - 1)][0];
+        const stageIdx = Math.min(f.stage_index, J.stages.length - 1);
+        const tourable = isTourJourney(f.journey) && f.status !== "lost" && f.status !== "won" && f.stage_index <= LAST_BUTTON_STAGE;
+        const upcoming = (blockRows ?? []).filter((t: any) => t.file_id === f.id && t.day >= today)[0] ?? null;
+        const tourUrl = `/tours/${signTour(f.id)}?back=${encodeURIComponent("/portal")}`;
+        const ns = nextStepFor({
+          fileId: f.id, journey: f.journey, status: f.status, snoozedUntil: f.snoozed_until, stageIndex: f.stage_index,
+          stepsLeft: Math.max(0, J.steps.length - f.steps_done), tourable, tourUrl, upcomingBlock: upcoming,
+          hasReport: (reportRows ?? []).some((r: any) => r.file_id === f.id),
+          docCount: (docRows ?? []).filter((r: any) => r.file_id === f.id).length,
+          openTask: (openTasks ?? []).find((t: any) => t.file_id === f.id)?.label ?? null,
+        });
+        const who = (pros ?? []).find((p: any) => p.file_id === f.id)?.profiles?.first_name;
+        const opened = new Date(f.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
         return (
-          <Link key={f.id} className="filecard" data-j={f.journey} href={`/file/${f.id}`}>
-            <span>
-              <span className="n">{f.file_number} · {J.label}</span>
-              <b>{fileTitle(f)}</b>
-              <span className="sub">{stage}{pct < 100 ? ` · profile ${pct}%` : ""}</span>
-            </span>
-            <span className="tag">{pct < 100 ? "Finish" : "Open"}</span>
-          </Link>
+          <div key={f.id} className="filecard" data-j={f.journey} style={{ display: "block" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
+              <Link href={`/file/${f.id}`} style={{ color: "inherit", textDecoration: "none", flex: 1 }}>
+                <span className="n">{f.file_number} · {J.label}</span>
+                <b>{fileTitle(f)}</b>
+                <span className="sub">Stage: <b style={{ display: "inline", fontSize: "inherit" }}>{J.stages[stageIdx][0]}</b> · Opened {opened}</span>
+              </Link>
+              <Link className="tag" href={`/file/${f.id}`}>Open</Link>
+            </div>
+            <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+              <span className="status">Your next step</span>
+              <p style={{ margin: "6px 0 0" }}>{ns.text}</p>
+              <div className="actions" style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                {ns.href && ns.label && <Link className="btn sm" href={ns.href}>{ns.label}</Link>}
+                {tourable && ns.href !== tourUrl && <Link className="btn ghost sm" href={tourUrl}>Schedule a tour block</Link>}
+                <QuickMessage fileId={f.id} who={who && who !== "Friend" ? who : "your agent"} />
+              </div>
+            </div>
+          </div>
         );
       })}
 

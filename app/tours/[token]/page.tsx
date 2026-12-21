@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Schedule home tours · My.REC.Homes", robots: { index: false, follow: false } };
 
 /** Opened from the home tour email. Nothing is sent until the person taps the request button. */
-export default async function ToursPage({ params }: { params: { token: string } }) {
+export default async function ToursPage({ params, searchParams }: { params: { token: string }; searchParams: { back?: string } }) {
+  const back = searchParams.back && searchParams.back.startsWith("/") && !searchParams.back.startsWith("//") ? searchParams.back : null;
   const fileId = verifyTour(params.token);
   const db = supabaseAdmin();
   const { data: f } = fileId
@@ -37,8 +38,8 @@ export default async function ToursPage({ params }: { params: { token: string } 
     <div className="stack">
       <h1>{first && first !== "Friend" ? `${first}, let's tour homes` : "Let's tour homes"}</h1>
       <p className="lead">Pick the blocks of time that work for you over the next 14 days. We can see up to 10 homes in a single day, listed by any agent, so you see everything in one trip.</p>
-      <TourPicker token={params.token} days={tourDays().map((iso) => ({ iso, label: dayLabel(iso) }))} existing={(blocks ?? []) as any} />
-      <p className="fine">Your time is held as a request. It depends on the homes being available to show and on your agent&apos;s calendar, and we&apos;ll confirm by email. <Link href={`/file/${f.id}`}>Open my file</Link></p>
+      <TourPicker token={params.token} days={tourDays().map((iso) => ({ iso, label: dayLabel(iso) }))} existing={(blocks ?? []) as any} back={back} />
+      <p className="fine">Your time is held as a request. It depends on the homes being available to show and on your agent&apos;s calendar, and your agent will reach out to set the actual tour times. <Link href={`/file/${f.id}`}>Open my file</Link></p>
     </div>
   );
 }

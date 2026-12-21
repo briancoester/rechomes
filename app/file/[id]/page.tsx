@@ -4,6 +4,7 @@ import BackToTop from "@/components/BackToTop";
 import { signTour } from "@/lib/tourToken";
 import { isTourJourney, LAST_BUTTON_STAGE } from "@/lib/tourStages";
 import { blockText } from "@/lib/tourText";
+import { nextStepFor } from "@/lib/nextStep";
 import { displayPhone } from "@/lib/phone";
 import { joinList } from "@/lib/summary";
 import Link from "next/link";
@@ -12,7 +13,6 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { journey, fileTitle, money, hasValue, JOURNEYS } from "@/lib/framework";
 import Thread from "@/components/Thread";
 import Documents from "@/components/Documents";
-import Appointments from "@/components/Appointments";
 import Tasks from "@/components/Tasks";
 import CheckinForm from "@/components/CheckinForm";
 import ServiceRequests from "@/components/ServiceRequests";
@@ -27,7 +27,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   if (!user) redirect("/");
 
   // One round trip each, all RLS-filtered.
-  const [{ data: file }, { data: messages }, { data: docs }, { data: tasks }, { data: report }, { data: assignment }, { data: appts }] =
+  const [{ data: file }, { data: messages }, { data: docs }, { data: tasks }, { data: report }, { data: assignment }] =
     await Promise.all([
       supabase.from("files").select("*").eq("id", params.id).single(),
       supabase.from("messages").select("id, author_kind, body").eq("file_id", params.id).order("created_at"),
@@ -39,9 +39,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         .order("delivered_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone, email)")
         .eq("file_id", params.id).is("released_at", null).eq("is_primary", true).maybeSingle(),
-      supabase.from("appointments")
-        .select("id, title, kind, starts_at, ends_at, location, details, status, client_confirmed_at")
-        .eq("file_id", params.id).neq("status", "cancelled").order("starts_at"),
     ]);
 
   if (!file) notFound();
@@ -64,7 +61,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
     : { data: [] as any[] };
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const upcoming = (blocksRaw ?? []).filter((t: any) => t.day >= today);
-  const tourUrl = `/tours/${signTour(file.id)}`;
+  const tourUrl = `/tours/${signTour(file.id)}?back=${encodeURIComponent(`/file/${file.id}`)}`;
   const has = (folder: string) => (docs ?? []).some((x: any) => x.folder === folder);
   const rentJ = file.journey === "rent";
   const getReady: { label: string; note: string; done: boolean }[] = !tourable ? [] : rentJ ? [
@@ -76,28 +73,12 @@ export default async function FilePage({ params }: { params: { id: string } }) {
     { label: "Talk to a lender about pre-approval", note: "Usually takes a few days to a few weeks. It won't hold up scheduling.", done: has("Pre-approval letter") },
   ];
 
-  const unconfirmed = (appts ?? []).find(
-    (a: any) => !a.client_confirmed_at && a.status === "scheduled" && new Date(a.starts_at) >= new Date()
-  );
-
-  const nextStep = unconfirmed
-    ? { text: `Confirm your ${unconfirmed.title.toLowerCase()} on ` +
-              `${new Date(unconfirmed.starts_at).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`,
-        href: null, label: null }
-    : left > 0
-      ? { text: `Finish your profile — ${left} short screen${left > 1 ? "s" : ""} left. The more your agent knows, the better the first call goes.`,
-          href: `/start/${file.journey}?file=${file.id}`, label: "Continue" }
-      : tourable && !upcoming.length
-      ? { text: `Your profile is in. Next, block time to tour ${rentJ ? "rentals" : "homes"} with your ${rentJ ? "agent" : "agent"}. You can see up to 10 in a day, listed by any agent. The steps below happen alongside, not before.`,
-          href: tourUrl, label: "Schedule a tour block" }
-      : tourable && upcoming.length
-      ? { text: `Your tour block is set: ${blockText(upcoming[0].day, upcoming[0].part)}${upcoming[0].status === "requested" ? " (your agent will confirm)" : ""}. Meanwhile, finish the steps below.`,
-          href: null, label: null }
-      : !(docs ?? []).length
-      ? { text: "Add your first document. Files move faster when paperwork is in before it's asked for.", href: null, label: null }
-      : openTask
-      ? { text: openTask.label, href: null, label: null }
-      : { text: "You're up to date. Your team will post here with the next move.", href: null, label: null };
+  const nextStep = nextStepFor({
+    fileId: file.id, journey: file.journey, status: file.status, snoozedUntil: file.snoozed_until, stageIndex: file.stage_index,
+    stepsLeft: Math.max(0, left), tourable, tourUrl, upcomingBlock: upcoming[0] ?? null,
+    hasReport: !!report, docCount: (docs ?? []).length, openTask: openTask?.label ?? null,
+  });
+  const opened = new Date(file.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 
   const facts = J.steps.flatMap((s) =>
     s.fields.filter((f) => hasValue(d[f.k])).map((f) => {
@@ -135,10 +116,24 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       <div className="card" style={{ borderColor: "var(--harbor)", borderWidth: 2 }}>
         <span className={`status ${nextStep.href ? "" : "done"}`}>Your next step</span>
         <p style={{ marginTop: 8, fontSize: "1.05rem" }}>{nextStep.text}</p>
-        {nextStep.href && (
-          <Link className="btn" href={nextStep.href} style={{ marginTop: 12 }}>{nextStep.label}</Link>
-        )}
+        <div className="actions" style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {nextStep.href && nextStep.label && <Link className="btn" href={nextStep.href}>{nextStep.label}</Link>}
+          {tourable && nextStep.href !== tourUrl && <Link className="btn ghost" href={tourUrl}>Schedule a tour block</Link>}
+          <a className="btn ghost" href="#messages">Send a message</a>
+        </div>
+        <p className="muted small" style={{ margin: "12px 0 0" }}>Stage: <b>{J.stages[stage][0]}</b> · Opened {opened}</p>
       </div>
+
+      <details className="card" id="progress" style={{ scrollMarginTop: 12 }}>
+        <summary style={{ cursor: "pointer", fontWeight: 600 }}>Where you are: {J.stages[stage][0]}</summary>
+        <ol className="miles">
+          {J.stages.map(([title, desc], n) => (
+            <li key={title} className={n < stage ? "done" : n === stage ? "now" : ""}>
+              <div><b>{title}</b><span>{desc}</span></div>
+            </li>
+          ))}
+        </ol>
+      </details>
 
       <JumpNav items={[
         { id: "messages", label: "Messages" },
@@ -146,7 +141,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         { id: "tasks", label: "To-do" },
         { id: "progress", label: "Progress" },
         ...(tourable ? [{ id: "tours", label: "Home tours" }] : []),
-        { id: "appointments", label: "Appointments" },
         ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
         { id: "team", label: file.journey === "finance" ? "Loan officer" : "Your agent" },
         { id: "answers", label: "What you told us" },
@@ -164,7 +158,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       )}
 
       {report && (
-        <div className="card">
+        <div className="card" id="report" style={{ scrollMarginTop: 12 }}>
           <span className="status done">
             {file.journey === "listing" ? "Rent analysis ready" : "Value report ready"}
           </span>
@@ -208,20 +202,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       )}
 
-      <div className="card" id="appointments" style={{ scrollMarginTop: 12 }}><Appointments appts={(appts ?? []) as any} /></div>
 
       <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={messages ?? []} /></div>
-
-      <div className="card" id="progress" style={{ scrollMarginTop: 12 }}>
-        <h2>Where you are</h2>
-        <ol className="miles">
-          {J.stages.map(([title, desc], n) => (
-            <li key={title} className={n < stage ? "done" : n === stage ? "now" : ""}>
-              <div><b>{title}</b><span>{desc}</span></div>
-            </li>
-          ))}
-        </ol>
-      </div>
 
       <div className="card" id="documents" style={{ scrollMarginTop: 12 }}>
         <Documents fileId={file.id} folders={J.folders} docs={docs ?? []} />
