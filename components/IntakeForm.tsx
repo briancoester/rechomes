@@ -9,8 +9,8 @@ import { journey, missingFields, visible, type Field as F } from "@/lib/framewor
  * The file is created after screen one, so a client who stops halfway is still a real record.
  */
 export default function IntakeForm({
-  journeyKey, fileId, initialData, startStep, queue = [],
-}: { journeyKey: string; fileId?: string; initialData?: Record<string, any>; startStep?: number; queue?: string[] }) {
+  journeyKey, fileId, initialData, startStep, queue = [], backTo,
+}: { journeyKey: string; fileId?: string; initialData?: Record<string, any>; startStep?: number; queue?: string[]; backTo?: string }) {
   const J = journey(journeyKey);
   const router = useRouter();
   const [data, setData] = useState<Record<string, any>>(initialData ?? {});
@@ -21,7 +21,7 @@ export default function IntakeForm({
 
   // After this file, continue to the next goal the person chose (if any), else open the file.
   const after = (fid: string | null) =>
-    queue.length ? `/start/${queue[0]}${queue.length > 1 ? `?q=${queue.slice(1).join(",")}` : ""}` : fid ? `/file/${fid}` : "/portal";
+    backTo ? backTo : queue.length ? `/start/${queue[0]}${queue.length > 1 ? `?q=${queue.slice(1).join(",")}` : ""}` : fid ? `/file/${fid}` : "/portal";
 
   const step = J.steps[i];
   const last = i === J.steps.length - 1;
@@ -94,7 +94,7 @@ export default function IntakeForm({
       <p className="err" role="alert">{err}</p>
       <div className="actions">
         <button className="btn ghost" disabled={busy}
-          onClick={() => (i === 0 ? router.push(id ? `/file/${id}` : "/portal") : setI(i - 1))}>
+          onClick={() => (i === 0 ? router.push(backTo ?? (id ? `/file/${id}` : "/portal")) : setI(i - 1))}>
           Back
         </button>
         <button className="btn" onClick={next} disabled={busy}>{last ? (queue.length ? "Next goal" : "Done") : "Continue"}</button>

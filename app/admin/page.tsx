@@ -22,8 +22,9 @@ export default async function AdminHome() {
   const [{ data: files }, { data: msgs }, { data: tours }, { count: openRequests }, { count: newRequests }] = await Promise.all([
     supabase.from("files")
       .select(`id, file_number, journey, stage_index, steps_done, status, snoozed_until, lost_reason, data, created_at, updated_at,
+               owner_id,
                profiles:owner_id (first_name, last_name, email, phone, sms_consent),
-               assignments!left (role, released_at, profiles:professional_id (first_name, last_name))`)
+               assignments!left (role, released_at, professional_id, profiles:professional_id (first_name, last_name))`)
       .order("created_at", { ascending: false }).limit(1000),
     supabase.from("messages").select("file_id, author_kind, created_at").in("author_kind", ["client", "professional"])
       .order("created_at", { ascending: false }).limit(8000),
@@ -41,6 +42,8 @@ export default async function AdminHome() {
   }
   const tourFiles = new Set((tours ?? []).map((t: any) => t.file_id));
 
+  const perClient = new Map<string, number>();
+  for (const f of files ?? []) perClient.set((f as any).owner_id, (perClient.get((f as any).owner_id) ?? 0) + 1);
   const rows = (files ?? []).map((f: any): PipeRow & { _u: number } => {
     const J = JOURNEYS[f.journey];
     const owner: any = f.profiles;
@@ -61,6 +64,7 @@ export default async function AdminHome() {
       stageName: J.stages[Math.min(f.stage_index, J.stages.length - 1)][0], stages: J.stages as [string, string][], status: f.status,
       email: owner?.email ?? null, phone: owner?.phone ?? null, sms: !!owner?.sms_consent,
       agent: pro ? `${pro.first_name} ${pro.last_name ?? ""}`.trim() : null, flags, urgent,
+      agentId: assigned?.professional_id ?? null, clientId: f.owner_id, clientFiles: perClient.get(f.owner_id) ?? 1,
       wakes: f.status === "dormant" && f.snoozed_until ? new Date(f.snoozed_until).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null,
       lostReason: f.status === "lost" ? f.lost_reason ?? null : null, _u: (!assigned ? 100 : 0) + (flags.some((x) => x.startsWith("Client waiting")) ? 50 : 0) + (tourFiles.has(f.id) ? 20 : 0),
     };
@@ -91,7 +95,7 @@ export default async function AdminHome() {
         <h1>Pipeline</h1>
         <span className="muted small">{me.first_name}, here is where everything stands.</span>
       </div>
-      <PipelineBoard rows={rows} metrics={metrics} />
+      <PipelineBoard rows={rows} metrics={metrics} meId={me.id} canAssign={["staff", "admin"].includes(me.role)} />
     </div>
   );
 }

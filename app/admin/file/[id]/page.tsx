@@ -67,7 +67,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
 
       <div className="card">
         <span className="n muted small">{f.file_number} · {J.label}</span>
-        <h1 style={{ marginTop: 4 }}>{owner?.first_name} {owner?.last_name ?? ""}</h1>
+        <h1 style={{ marginTop: 4 }}><Link href={`/admin/client/${f.owner_id}`} style={{ color: "inherit", textDecoration: "none" }}>{owner?.first_name} {owner?.last_name ?? ""}</Link></h1>
         {f.status !== "active" && (
           <p style={{ margin: "6px 0 0" }}>
             <span className="tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>
@@ -78,7 +78,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         )}
         <p className="muted" style={{ margin: "4px 0 0" }}>
           {owner?.email}{owner?.phone ? ` · ${displayPhone(owner.phone)}` : ""}
-          {owner?.sms_consent ? " · texts OK" : " · no text consent"}
+          {owner?.sms_consent ? " · texts OK" : " · no text consent"} · <Link href={`/admin/client/${f.owner_id}`}>Client profile / add a file</Link>
         </p>
         <p className="muted small">
           {fileTitle(f)} · {f.status === "lost" ? "Lost Client" : J.stages[Math.min(f.stage_index, J.stages.length - 1)][0]} ·

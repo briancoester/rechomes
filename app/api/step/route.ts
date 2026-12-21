@@ -13,9 +13,10 @@ export async function POST(req: Request) {
   const { fileId, data, stepIndex } = await req.json();
 
   const { data: current, error: readErr } = await supabase
-    .from("files").select("id, journey, steps_done").eq("id", fileId).single();
+    .from("files").select("id, journey, steps_done, owner_id").eq("id", fileId).single();
   if (readErr || !current) return NextResponse.json({ error: "File not found" }, { status: 404 });
 
+  const byStaff = current.owner_id !== user.id;
   const stepsDone = Math.max(current.steps_done ?? 0, (stepIndex ?? 0) + 1);
 
   const { error } = await supabase
@@ -24,13 +25,13 @@ export async function POST(req: Request) {
 
   if (stepsDone > (current.steps_done ?? 0)) {
     await logEvent({
-      fileId, profileId: user.id, actor: "client", type: "profile.step_completed",
+      fileId, profileId: user.id, actor: byStaff ? "professional" : "client", type: "profile.step_completed",
       payload: { step: stepsDone, of: journey(current.journey).steps.length },
     });
   }
   const total = journey(current.journey).steps.length;
   if (stepsDone >= total && (current.steps_done ?? 0) < total) await notify("intake_complete", fileId);
-  else if (stepsDone < total) {
+  else if (stepsDone < total && !byStaff) {
     const J = journey(current.journey);
     await notify("file_updated", fileId, { step: J.steps[Math.min(stepIndex ?? 0, total - 1)].title, progress: `${stepsDone} of ${total} screens` });
   }

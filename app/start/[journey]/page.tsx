@@ -8,12 +8,13 @@ export const dynamic = "force-dynamic";
 
 export default async function Start({
   params, searchParams,
-}: { params: { journey: string }; searchParams: { file?: string; q?: string } }) {
+}: { params: { journey: string }; searchParams: { file?: string; q?: string; back?: string } }) {
   if (!isJourney(params.journey)) notFound();
   const supabase = supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
+  const back = searchParams.back && searchParams.back.startsWith("/") && !searchParams.back.startsWith("//") ? searchParams.back : undefined;
   const queue = parseGoals(searchParams.q).filter((g) => g !== params.journey);
 
   // Resuming: pick up at the first screen they haven't completed.
@@ -28,6 +29,7 @@ export default async function Start({
           initialData={file.data ?? {}}
           startStep={file.steps_done}
           queue={queue}
+          backTo={back}
         />
       );
     }

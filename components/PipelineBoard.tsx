@@ -7,15 +7,15 @@ export type PipeRow = {
   id: string; number: string; journey: string; journeyLabel: string; name: string; title: string;
   createdAt: string; updatedAt: string; stageIndex: number; stageName: string; stages: [string, string][];
   status: string; email: string | null; phone: string | null; sms: boolean; agent: string | null;
-  flags: string[]; urgent: boolean; wakes: string | null; lostReason: string | null;
+  flags: string[]; urgent: boolean; agentId: string | null; clientId: string; clientFiles: number; wakes: string | null; lostReason: string | null;
 };
 export type Metrics = {
   open: number; new30: number; newPrev30: number; attention: number; tourWaiting: number; won90: number;
   responseHours: number | null; byJourney: { key: string; label: string; open: number }[]; openRequests: number; newRequests: number;
 };
 
-type Tab = "open" | "attention" | "snoozed" | "won" | "lost" | "all";
-const TABS: [Tab, string][] = [["open", "Open"], ["attention", "Needs attention"], ["snoozed", "Snoozed"], ["won", "Won"], ["lost", "Lost"], ["all", "All"]];
+type Tab = "mine" | "open" | "attention" | "unassigned" | "snoozed" | "won" | "lost" | "all";
+const TABS: [Tab, string][] = [["mine", "My files"], ["open", "Open"], ["attention", "Needs attention"], ["unassigned", "Unassigned"], ["snoozed", "Snoozed"], ["won", "Won"], ["lost", "Lost"], ["all", "All"]];
 type SortKey = "number" | "created" | "name" | "journey" | "stage" | "agent" | "updated";
 
 const DAY = 86_400_000;
@@ -25,14 +25,14 @@ const ago = (iso: string) => { const d = Math.floor((Date.now() - new Date(iso).
 const csv = (v: string | null | undefined) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 const hours = (h: number | null) => (h === null ? "No data yet" : h < 1 ? "Under 1 hour" : h < 48 ? `${Math.round(h)} hours` : `${(h / 24).toFixed(1)} days`);
 
-export default function PipelineBoard({ rows, metrics }: { rows: PipeRow[]; metrics: Metrics }) {
-  const [tab, setTab] = useState<Tab>("open");
+export default function PipelineBoard({ rows, metrics, meId, canAssign }: { rows: PipeRow[]; metrics: Metrics; meId: string; canAssign: boolean }) {
+  const [tab, setTab] = useState<Tab>(() => (rows.some((r) => r.status === "active" && r.agentId === meId) ? "mine" : "open"));
   const [q, setQ] = useState(""); const [j, setJ] = useState(""); const [st, setSt] = useState(""); const [ag, setAg] = useState(""); const [age, setAge] = useState("");
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: "updated", dir: -1 });
   const [limit, setLimit] = useState(50); const [open, setOpen] = useState<string | null>(null);
 
   const inTab = (r: PipeRow, t: Tab) =>
-    t === "all" ? true : t === "open" ? r.status === "active" : t === "attention" ? r.status === "active" && r.urgent
+    t === "all" ? true : t === "mine" ? r.status === "active" && r.agentId === meId : t === "unassigned" ? r.status === "active" && !r.agentId : t === "open" ? r.status === "active" : t === "attention" ? r.status === "active" && r.urgent
     : t === "snoozed" ? r.status === "dormant" : t === "won" ? r.status === "won" : r.status === "lost";
   const counts = useMemo(() => Object.fromEntries(TABS.map(([t]) => [t, rows.filter((r) => inTab(r, t)).length])) as Record<Tab, number>, [rows]);
   const agents = useMemo(() => Array.from(new Set(rows.map((r) => r.agent).filter(Boolean) as string[])).sort(), [rows]);
@@ -131,7 +131,7 @@ export default function PipelineBoard({ rows, metrics }: { rows: PipeRow[]; metr
                   <tr className={r.urgent && r.status === "active" ? "hot" : ""}>
                     <td data-l="File"><Link href={`/admin/file/${r.id}`} className="mono">{r.number}</Link></td>
                     <td data-l="Created">{fmtDate(r.createdAt)}</td>
-                    <td data-l="Client"><Link href={`/admin/file/${r.id}`} className="who"><b>{r.name}</b><span>{r.title}</span></Link></td>
+                    <td data-l="Client"><Link href={`/admin/file/${r.id}`} className="who"><b>{r.name}{r.clientFiles > 1 && <span className="tag" style={{ marginLeft: 6, display: "inline-block" }}>{r.clientFiles} files</span>}</b><span>{r.title}</span></Link></td>
                     <td data-l="Journey"><span className="jt" data-j={r.journey}>{r.journeyLabel}</span></td>
                     <td data-l="Stage">
                       {r.status === "dormant" ? <span><b>Snoozed</b><span className="sub">wakes {r.wakes}</span></span>
@@ -150,7 +150,7 @@ export default function PipelineBoard({ rows, metrics }: { rows: PipeRow[]; metr
                     </td>
                     <td className="act"><span><Link className="btn sm" href={`/admin/file/${r.id}`}>Open</Link><button type="button" className="btn ghost sm" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Close" : "Quick"}</button></span></td>
                   </tr>
-                  {open === r.id && <tr className="qrow"><td colSpan={9}><QuickPanel r={r} /></td></tr>}
+                  {open === r.id && <tr className="qrow"><td colSpan={9}><QuickPanel r={r} meId={meId} canAssign={canAssign} /></td></tr>}
                 </Fragment>
               ))}
             </tbody>
@@ -163,7 +163,7 @@ export default function PipelineBoard({ rows, metrics }: { rows: PipeRow[]; metr
   );
 }
 
-function QuickPanel({ r }: { r: PipeRow }) {
+function QuickPanel({ r, meId, canAssign }: { r: PipeRow; meId: string; canAssign: boolean }) {
   const router = useRouter();
   const [stage, setStage] = useState(String(r.stageIndex)); const [busy, setBusy] = useState(""); const [err, setErr] = useState(""); const [done, setDone] = useState("");
   const [note, setNote] = useState(""); const [lostOpen, setLostOpen] = useState(false); const [reason, setReason] = useState("");
@@ -183,6 +183,8 @@ function QuickPanel({ r }: { r: PipeRow }) {
         {digits && r.sms && <a className="btn ghost sm" href={`sms:+1${digits}`}>Text</a>}
         {r.email && <a className="btn ghost sm" href={`mailto:${r.email}`}>Email</a>}
         {digits && !r.sms && <span className="muted small">No text consent. Call or email.</span>}
+        <Link className="btn ghost sm" href={`/admin/client/${r.clientId}`}>Client profile{r.clientFiles > 1 ? ` (${r.clientFiles} files)` : " · add a file"}</Link>
+        {canAssign && r.status === "active" && r.agentId !== meId && <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => act("assign", { professionalId: meId, role: "agent" }, "assign", "Assigned to you.")}>{busy === "assign" ? "Assigning…" : "Assign to me"}</button>}
       </div>
       {(r.status === "active" || r.status === "won") && (
         <div>
