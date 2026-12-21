@@ -77,6 +77,7 @@ export default async function AdminHome({ searchParams }: { searchParams: { view
           {openRequests ? `${openRequests} open${newRequests ? ` · ${newRequests} waiting for a quote` : ""}` : "None open"}</span></span>
         <span className="tag">Open</span>
       </Link>
+      <p className="muted small" style={{ margin: 0 }}><Link href="/admin/email">Check email delivery</Link></p>
       <nav className="seg" aria-label="File views" style={{ alignSelf: "flex-start" }}>
         {(Object.keys(VIEWS) as View[]).map((k) => (
           <Link key={k} href={k === "active" ? "/admin" : `/admin?view=${k}`} aria-current={view === k ? "page" : undefined}

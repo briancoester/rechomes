@@ -42,6 +42,7 @@ export async function deliver(kind: string, fileId: string | null, m: Mail, thro
     await db.from("email_log").insert({
       kind, file_id: fileId, recipient: m.to, subject: m.subject,
       status: r.sent ? "sent" : process.env.RESEND_API_KEY ? "failed" : "logged",
+      provider_id: (r as any).id ?? null,
     });
   } catch (e) {
     console.error("notify failed", kind, e);

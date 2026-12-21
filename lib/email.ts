@@ -26,7 +26,9 @@ export async function sendEmail(args: { to: string; subject: string; text: strin
     console.error("email send failed", res.status, await res.text());
     return { sent: false as const };
   }
-  return { sent: true as const };
+  let id: string | null = null;
+  try { id = ((await res.json()) as any)?.id ?? null; } catch { /* the id is only for tracking */ }
+  return { sent: true as const, id };
 }
 
 const GOALS: Record<string, string> = {
