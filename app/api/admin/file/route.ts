@@ -108,7 +108,7 @@ export async function POST(req: Request) {
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 403 });
     await logEvent({ fileId, profileId: user.id, actor: "professional", type: "message.sent" });
-    await notify("team_message", fileId, { body: payload.body });
+    await notify("team_message", fileId, { body: payload.body, author: await name() });
     return NextResponse.json({ ok: true });
   }
 
@@ -142,6 +142,9 @@ export async function POST(req: Request) {
   }
 
   if (action === "report") {
+    const { data: rf } = await supabase.from("files").select("journey").eq("id", fileId).single();
+    if (!rf || !["sell", "listing"].includes(rf.journey))
+      return NextResponse.json({ error: "Value reports are only for sellers and rental-property owners." }, { status: 400 });
     // A licensed human owns the numbers. prepared_by is who signs off.
     const { error } = await supabase.from("reports").insert({
       file_id: fileId, kind: payload.kind ?? "cma",

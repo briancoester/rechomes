@@ -216,3 +216,10 @@ input.bad,select.bad{border-color:#B33A3A}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .bleed{width:min(1500px,calc(100vw - 32px));position:relative;left:50%;transform:translateX(-50%)}
 .ptable .qrow td>div{max-width:560px;position:sticky;left:12px}
+.logl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.logl li{border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:var(--surface)}
+.logl li.note{background:#FFFBEF;border-color:#EBD9A8}
+.logl li.message_in{border-left:4px solid var(--harbor)}
+.logl .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.84rem}
+.logl .meta time{color:var(--muted);margin-left:auto}
+.logl p{margin:6px 0 0;white-space:pre-wrap;font-size:.95rem}

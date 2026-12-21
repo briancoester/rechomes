@@ -11,6 +11,10 @@ import AdminDocuments from "@/components/AdminDocuments";
 import JumpNav from "@/components/JumpNav";
 import AdminTours from "@/components/AdminTours";
 import AdminOffers, { type Offer } from "@/components/AdminOffers";
+import FileLog, { type LogEntry } from "@/components/FileLog";
+import TourPicker from "@/components/TourPicker";
+import { authorNames } from "@/lib/authors";
+import { dayLabel, tourDays } from "@/lib/tours";
 import { blockText } from "@/lib/tourText";
 import RequestRow, { type AdminReq } from "@/components/RequestRow";
 
@@ -23,9 +27,9 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   const [file, messages, notes, docs, tasks, report, assignment, pros, events, offerRows, offerDocs] = await Promise.all([
     supabase.from("files").select("*, profiles:owner_id (first_name, last_name, email, phone, sms_consent)")
       .eq("id", params.id).single(),
-    supabase.from("messages").select("id, author_kind, body, created_at")
+    supabase.from("messages").select("id, author_id, author_kind, body, created_at")
       .eq("file_id", params.id).order("created_at"),
-    supabase.from("notes").select("id, body, created_at, profiles:author_id (first_name)")
+    supabase.from("notes").select("id, author_id, body, created_at")
       .eq("file_id", params.id).order("created_at", { ascending: false }),
     supabase.from("documents").select("id, folder, name, created_at")
       .eq("file_id", params.id).is("deleted_at", null).is("offer_id", null).order("created_at", { ascending: false }),
@@ -54,6 +58,16 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   const J = JOURNEYS[f.journey] ?? journey(f.journey);
   const owner: any = f.profiles;
   const d = f.data ?? {};
+  const names = await authorNames([...(messages.data ?? []).map((m: any) => m.author_id), ...(notes.data ?? []).map((n: any) => n.author_id)]);
+  const clientFirst = owner?.first_name && owner.first_name !== "Friend" ? owner.first_name : "the client";
+  const logEntries: LogEntry[] = [
+    ...(messages.data ?? []).map((m: any): LogEntry => ({
+      id: "m" + m.id, at: m.created_at, body: m.body,
+      kind: m.author_kind === "client" ? "message_in" : m.author_kind === "professional" ? "message_out" : m.author_kind === "ai" ? "ai" : "system",
+      who: m.author_kind === "client" ? [owner?.first_name, owner?.last_name].filter(Boolean).join(" ") || "Client"
+        : m.author_kind === "professional" ? (names.get(m.author_id) || "Team") : m.author_kind === "ai" ? "REC assistant" : "System" })),
+    ...(notes.data ?? []).map((n: any): LogEntry => ({ id: "n" + n.id, at: n.created_at, body: n.body, kind: "note", who: names.get(n.author_id) || "Staff" })),
+  ].sort((a, b) => +new Date(b.at) - +new Date(a.at));
 
   const facts = J.steps.flatMap((s) =>
     s.fields.filter((fl) => hasValue(d[fl.k])).map((fl) => {
@@ -102,14 +116,12 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           </p>
         )}
         <JumpNav items={[
-          { id: "message", label: "Message" },
-          { id: "notes", label: "Notes", count: (notes.data ?? []).length },
+          { id: "log", label: "Messages & notes", count: logEntries.length },
           { id: "stage", label: "Stage" },
           { id: "status", label: "Status" },
           { id: "assign", label: "Assign" },
           { id: "addtask", label: "Add task" },
-          { id: "report", label: f.journey === "listing" ? "Rent analysis" : "Value report" },
-          { id: "thread", label: "Thread", count: (messages.data ?? []).length },
+          ...(["sell", "listing"].includes(f.journey) ? [{ id: "report", label: f.journey === "listing" ? "Rent analysis" : "Value report" }] : []),
           ...(["buy", "rent"].includes(f.journey) ? [{ id: "tours", label: "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
           ...(f.journey === "sell" ? [{ id: "offers", label: "Offers", count: offers.length }] : []),
           { id: "services", label: "Service requests", count: (reqRows ?? []).length },
@@ -131,36 +143,28 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         stages={J.stages}
         stageIndex={f.stage_index}
         pros={(pros.data ?? []) as any}
-        notes={(notes.data ?? []) as any}
         status={f.status}
         snoozedUntil={f.snoozed_until ?? null}
         fileNumber={f.file_number}
         canDelete={["staff", "admin"].includes(me.role)}
       />
 
-      <div className="card" id="thread" style={{ scrollMarginTop: 12 }}>
-        <h2>Their thread</h2>
-        <div className="thread">
-          {(messages.data ?? []).map((m: any) => (
-            <div key={m.id} className={`msg ${m.author_kind}`}>
-              <span className="who">
-                {m.author_kind === "client" ? owner?.first_name
-                  : m.author_kind === "ai" ? "REC assistant"
-                  : m.author_kind === "professional" ? "Team" : "System"}
-                {" · "}
-                {new Date(m.created_at).toLocaleString(undefined, {
-                  month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-              </span>
-              {m.body}
-            </div>
-          ))}
-        </div>
+      <div className="card" id="log" style={{ scrollMarginTop: 12 }}>
+        <FileLog fileId={f.id} entries={logEntries} clientName={clientFirst} />
       </div>
 
       {["buy", "rent"].includes(f.journey) && (
         <div className="card" id="tours" style={{ scrollMarginTop: 12 }}>
           <h2>Home tours</h2>
           <AdminTours rows={(tourRows ?? []).map((t: any) => ({ ...t, text: `${blockText(t.day, t.part)}` }))} />
+          {f.status !== "lost" && f.status !== "won" && (
+            <details style={{ marginTop: 12 }}>
+              <summary style={{ cursor: "pointer", fontWeight: 600 }}>Schedule a tour block for {clientFirst}</summary>
+              <p className="muted small">Use this when {clientFirst} gave you their availability by phone, text or in person. The block is saved as confirmed and {clientFirst} can be emailed.</p>
+              <TourPicker staffFileId={f.id} token="" days={tourDays().map((iso) => ({ iso, label: dayLabel(iso) }))}
+                existing={(tourRows ?? []).filter((t: any) => ["requested", "confirmed"].includes(t.status)) as any} />
+            </details>
+          )}
         </div>
       )}
 

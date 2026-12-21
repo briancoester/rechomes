@@ -191,14 +191,14 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
           preheader: preview(extra.body ?? ""), eyebrow: "New message", headline: `${who} wrote to you`,
           quote: preview(extra.body ?? ""), facts: [["File", c.number], ["Goal", c.goal]],
           cta: { label: "Reply in the file", url: adminUrl(c) },
-        }, 15);
+        }, 0);
         break;
 
       case "team_message":
         await toClient(c, kind, `New message about your file ${c.number}`, {
-          preheader: preview(extra.body ?? ""), eyebrow: "From your team", headline: "You have a new message.",
+          preheader: preview(extra.body ?? ""), eyebrow: "From your team", headline: extra.author ? `${extra.author} sent you a message.` : "You have a new message.",
           greeting, quote: preview(extra.body ?? ""), cta: { label: "Read and reply", url: fileUrl(c) },
-        }, 15, true);
+        }, 0, true);
         break;
 
       case "stage_changed":

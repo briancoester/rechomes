@@ -2,7 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Msg = { id: string; author_kind: string; body: string };
+type Msg = { id: string; author_kind: string; body: string; created_at?: string; name?: string };
+const stamp = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 
 const WHO: Record<string, string> = {
   client: "You", ai: "REC assistant", professional: "Your agent", system: "REC team",
@@ -32,7 +33,7 @@ export default function Thread({ fileId, messages }: { fileId: string; messages:
       <div className="thread">
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.author_kind}`}>
-            <span className="who">{WHO[m.author_kind] ?? "REC"}</span>
+            <span className="who">{m.author_kind === "client" ? "You" : m.author_kind === "professional" && m.name ? m.name : (WHO[m.author_kind] ?? "REC")}{m.created_at ? ` · ${stamp(m.created_at)}` : ""}</span>
             {m.body}
           </div>
         ))}

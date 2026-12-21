@@ -3,21 +3,18 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Pro = { id: string; first_name: string; last_name: string | null; role: string };
-type Note = { id: string; body: string; created_at: string; profiles: any };
 
 export default function AdminFilePanel({
-  fileId, stages, stageIndex, journeyKey, pros, notes, status, snoozedUntil, fileNumber, canDelete,
+  fileId, stages, stageIndex, journeyKey, pros, status, snoozedUntil, fileNumber, canDelete,
 }: {
   fileId: string; stages: [string, string][]; stageIndex: number; journeyKey: string;
-  pros: Pro[]; notes: Note[];
+  pros: Pro[];
   status: string; snoozedUntil: string | null; fileNumber: string; canDelete: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
 
-  const [msg, setMsg] = useState("");
-  const [note, setNote] = useState("");
   const [stage, setStage] = useState(status === "lost" ? "lost" : String(stageIndex));
   const [task, setTask] = useState("");
   const [lostReason, setLostReason] = useState("");
@@ -56,49 +53,6 @@ export default function AdminFilePanel({
   return (
     <>
       {err && <p className="err" role="alert">{err}</p>}
-
-      <div className="card" id="message" style={{ scrollMarginTop: 12 }}>
-        <h2>Message {`${""}`}the client</h2>
-        <p className="muted small">Goes to their thread as you, and emails them if notifications are on.</p>
-        <textarea value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Write as yourself" />
-        <div className="actions" style={{ marginTop: 10 }}>
-          <button className="btn" disabled={!msg.trim() || busy === "msg"}
-            onClick={async () => { if (await act("message", { body: msg }, "msg")) setMsg(""); }}>
-            {busy === "msg" ? "Sending…" : "Send"}
-          </button>
-        </div>
-      </div>
-
-      <div className="card" id="notes" style={{ scrollMarginTop: 12 }}>
-        <h2>Internal notes</h2>
-        <p className="muted small">Staff only. The client never sees these.</p>
-        {notes.length > 0 && (
-          <ul className="tasks">
-            {notes.map((n) => (
-              <li key={n.id}>
-                <label>
-                  <span className="muted small">
-                    {n.profiles?.first_name ?? "Staff"} ·{" "}
-                    {new Date(n.created_at).toLocaleString(undefined, {
-                      month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-                  </span>
-                  <br />{n.body}
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-        <textarea value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder="What happened on the call, what to watch for" style={{ marginTop: 10 }} />
-        <div className="actions" style={{ marginTop: 10 }}>
-          <button className="btn ghost" disabled={!note.trim() || busy === "note"}
-            onClick={async () => {
-              if (await post("/api/admin/notes", { fileId, body: note }, "note")) setNote("");
-            }}>
-            {busy === "note" ? "Saving…" : "Add note"}
-          </button>
-        </div>
-      </div>
 
       <div className="card" id="stage" style={{ scrollMarginTop: 12 }}>
         <h2>Stage</h2>
@@ -216,6 +170,7 @@ export default function AdminFilePanel({
         </div>
       </div>
 
+      {["sell", "listing"].includes(journeyKey) && (
       <div className="card" id="report" style={{ scrollMarginTop: 12 }}>
         <h2>Publish {isRent ? "a rent analysis" : "a value report"}</h2>
         <p className="muted small">
@@ -245,6 +200,7 @@ export default function AdminFilePanel({
           recorded against your name. Not an appraisal.
         </p>
       </div>
+      )}
     </>
   );
 }

@@ -10,6 +10,7 @@ import { joinList } from "@/lib/summary";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
+import { authorNames } from "@/lib/authors";
 import ClientOffers, { type ClientOffer } from "@/components/ClientOffers";
 import { journey, fileTitle, money, hasValue, JOURNEYS } from "@/lib/framework";
 import Thread from "@/components/Thread";
@@ -31,7 +32,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   const [{ data: file }, { data: messages }, { data: docs }, { data: tasks }, { data: report }, { data: assignment }] =
     await Promise.all([
       supabase.from("files").select("*").eq("id", params.id).single(),
-      supabase.from("messages").select("id, author_kind, body").eq("file_id", params.id).order("created_at"),
+      supabase.from("messages").select("id, author_id, author_kind, body, created_at").eq("file_id", params.id).order("created_at"),
       supabase.from("documents").select("id, folder, name, storage_path, created_at")
         .eq("file_id", params.id).is("deleted_at", null).order("created_at"),
       supabase.from("tasks").select("id, label, completed_at").eq("file_id", params.id).order("created_at"),
@@ -80,6 +81,9 @@ export default async function FilePage({ params }: { params: { id: string } }) {
     hasReport: !!report, docCount: (docs ?? []).length, openTask: openTask?.label ?? null,
   });
   const opened = new Date(file.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+
+  const msgNames = await authorNames((messages ?? []).filter((m: any) => m.author_kind === "professional").map((m: any) => m.author_id));
+  const threadMsgs = (messages ?? []).map((m: any) => ({ id: m.id, author_kind: m.author_kind, body: m.body, created_at: m.created_at, name: msgNames.get(m.author_id) || undefined }));
 
   // Offers are staff-only in the database (internal notes live there), so the seller's view is built here
   // from the safe columns, after the file itself passed the owner's own access check above.
@@ -172,7 +176,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </details>
       )}
 
-      {report && (
+      {report && ["sell", "listing"].includes(file.journey) && (
         <div className="card" id="report" style={{ scrollMarginTop: 12 }}>
           <span className="status done">
             {file.journey === "listing" ? "Rent analysis ready" : "Value report ready"}
@@ -220,7 +224,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
 
       {clientOffers.length > 0 && <div className="card" id="offers" style={{ scrollMarginTop: 12 }}><ClientOffers offers={clientOffers} /></div>}
 
-      <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={messages ?? []} /></div>
+      <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={threadMsgs} /></div>
 
       <div className="card" id="documents" style={{ scrollMarginTop: 12 }}>
         <Documents fileId={file.id} folders={J.folders} docs={docs ?? []} />
