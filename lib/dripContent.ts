@@ -26,9 +26,9 @@ export type DripEmail = {
 const BUY: DripEmail[] = [
   { s: "Welcome, {first}. Here's how your home search works", p: "Three steps, and you only need to do the first one today.", e: "Day 1 · Getting started", h: "Your home search is officially started.",
     b: ["Thanks for trusting us with it, {first}. {agent} will be your guide, and everything lives in one place: your file.", "Over the next year we'll send short, plain-English lessons on buying a home. No pressure, no jargon, and you can reply to any of them with a question."],
-    l: { t: "Your first three steps", i: ["Finish your buyer profile so we know what you want.", "Get pre-approved so you know your real budget.", "Tour homes, any agent's listings, up to 10 in a day."] }, c: "Open my file", to: "file" },
-  { s: "Get pre-approved first. Here's why", p: "It takes the guesswork out of your budget and strengthens every offer.", e: "Day 3 · Financing", h: "Know your number before you fall in love.",
-    b: ["A pre-approval is a lender's written estimate of what you can borrow, based on your real income, debts and credit. Sellers take offers with one far more seriously.", "It also protects you. You'll shop in the right price range and avoid the heartbreak of a home you can't finance."],
+    l: { t: "Your first three steps", i: ["Block time to tour homes. Up to 10 in a day, any agent's listings.", "Pick the homes you want to see.", "Sign your buyer agreement and talk to a lender about pre-approval. These happen alongside touring."] }, c: "Open my file", to: "file" },
+  { s: "Start your pre-approval while you tour", p: "It takes days to weeks, so start now. It won't hold up touring.", e: "Day 3 · Financing", h: "Know your number before you make an offer.",
+    b: ["A pre-approval is a lender's written estimate of what you can borrow, based on your real income, debts and credit. Sellers take offers with one far more seriously.", "Start it now, alongside touring. It usually takes a few days to a few weeks, and you don't need it to schedule your first showing."],
     c: "Start my pre-approval", to: "file" },
   { s: "Price vs. payment: what you'll really pay each month", p: "The sticker price is only part of the picture.", e: "Day 5 · Budget", h: "Shop by monthly payment, not just price.",
     b: ["Your monthly cost is more than the loan. It also includes property taxes, homeowners insurance, and sometimes mortgage insurance or HOA dues.", "Two homes with the same price can have very different payments. Ask {agent} to run the full monthly number on any home you like."],
@@ -104,7 +104,7 @@ const SELL: DripEmail[] = [
 const RENT: DripEmail[] = [
   { s: "Welcome, {first}. Let's find your next rental", p: "A simple path from search to keys.", e: "Day 1 · Getting started", h: "Your rental search is officially started.",
     b: ["Thanks for choosing us, {first}. {agent} will help you find the right place, and everything lives in your file.", "Over the next year we'll send short, practical tips for renters. Reply to any of them with a question."],
-    l: { t: "Your first three steps", i: ["Finish your rental profile.", "Gather your paperwork.", "Tour places with {agent}."] }, c: "Open my file", to: "file" },
+    l: { t: "Your first three steps", i: ["Block time to tour rentals with {agent}.", "Pick the rentals you want to see.", "Gather your paperwork alongside touring."] }, c: "Open my file", to: "file" },
   { s: "How much rent can you comfortably afford?", p: "A simple rule of thumb, and what landlords look for.", e: "Day 3 · Budget", h: "Set your rent range first.",
     b: ["A common guideline is to keep rent near 30% of your gross income. Many landlords also look for income around three times the monthly rent.", "Remember utilities, parking and renter's insurance when you set your number."],
     c: "Confirm my budget", to: "file" },

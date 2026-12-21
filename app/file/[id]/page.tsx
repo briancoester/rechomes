@@ -2,6 +2,8 @@ import { Fragment } from "react";
 import JumpNav from "@/components/JumpNav";
 import BackToTop from "@/components/BackToTop";
 import { signTour } from "@/lib/tourToken";
+import { isTourJourney, LAST_BUTTON_STAGE } from "@/lib/tourStages";
+import { blockText } from "@/lib/tourText";
 import { displayPhone } from "@/lib/phone";
 import { joinList } from "@/lib/summary";
 import Link from "next/link";
@@ -56,6 +58,23 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   const houseNumber = String(d.street ?? "").match(/^\s*(\d+[A-Za-z]?)/)?.[1];
   const street = houseNumber ? String(d.street).replace(/^\s*\d+[A-Za-z]?\s*/, "") : d.street ?? "";
   const pro: any = assignment?.profiles;
+  const tourable = isTourJourney(file.journey) && file.status !== "lost" && file.status !== "won" && file.stage_index <= LAST_BUTTON_STAGE;
+  const { data: blocksRaw } = tourable
+    ? await supabase.from("tour_blocks").select("id, day, part, status").eq("file_id", params.id).in("status", ["requested", "confirmed"]).order("day", { ascending: true }).limit(10)
+    : { data: [] as any[] };
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const upcoming = (blocksRaw ?? []).filter((t: any) => t.day >= today);
+  const tourUrl = `/tours/${signTour(file.id)}`;
+  const has = (folder: string) => (docs ?? []).some((x: any) => x.folder === folder);
+  const rentJ = file.journey === "rent";
+  const getReady: { label: string; note: string; done: boolean }[] = !tourable ? [] : rentJ ? [
+    { label: "Review rentals and pick the ones to see", note: "Your agent sends matches. Tell us which you want to tour.", done: false },
+    { label: "Get your documents ready", note: "ID and proof of income speed up every application.", done: has("ID") && has("Proof of income") },
+  ] : [
+    { label: "Review homes for sale and pick the ones to see", note: "Your agent sends matches. Tell us which you want to tour.", done: false },
+    { label: "Sign your buyer agent agreement", note: "A few days before your first showing, or that day.", done: has("Buyer agreement") },
+    { label: "Talk to a lender about pre-approval", note: "Usually takes a few days to a few weeks. It won't hold up scheduling.", done: has("Pre-approval letter") },
+  ];
 
   const unconfirmed = (appts ?? []).find(
     (a: any) => !a.client_confirmed_at && a.status === "scheduled" && new Date(a.starts_at) >= new Date()
@@ -68,6 +87,12 @@ export default async function FilePage({ params }: { params: { id: string } }) {
     : left > 0
       ? { text: `Finish your profile — ${left} short screen${left > 1 ? "s" : ""} left. The more your agent knows, the better the first call goes.`,
           href: `/start/${file.journey}?file=${file.id}`, label: "Continue" }
+      : tourable && !upcoming.length
+      ? { text: `Your profile is in. Next, block time to tour ${rentJ ? "rentals" : "homes"} with your ${rentJ ? "agent" : "agent"}. You can see up to 10 in a day, listed by any agent. The steps below happen alongside, not before.`,
+          href: tourUrl, label: "Schedule a tour block" }
+      : tourable && upcoming.length
+      ? { text: `Your tour block is set: ${blockText(upcoming[0].day, upcoming[0].part)}${upcoming[0].status === "requested" ? " (your agent will confirm)" : ""}. Meanwhile, finish the steps below.`,
+          href: null, label: null }
       : !(docs ?? []).length
       ? { text: "Add your first document. Files move faster when paperwork is in before it's asked for.", href: null, label: null }
       : openTask
@@ -120,7 +145,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         { id: "documents", label: "Documents" },
         { id: "tasks", label: "To-do" },
         { id: "progress", label: "Progress" },
-        ...(file.journey === "buy" ? [{ id: "tours", label: "Home tours" }] : []),
+        ...(tourable ? [{ id: "tours", label: "Home tours" }] : []),
         { id: "appointments", label: "Appointments" },
         ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
         { id: "team", label: file.journey === "finance" ? "Loan officer" : "Your agent" },
@@ -157,11 +182,29 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       )}
 
-      {file.journey === "buy" && file.status !== "lost" && (
+      {tourable && (
         <div className="card" id="tours" style={{ scrollMarginTop: 12 }}>
-          <h2>Home tours</h2>
-          <p className="muted" style={{ marginTop: 6 }}>Block a day to see homes. We can tour up to 10 in a day, listed by any agent.</p>
-          <Link className="btn" href={`/tours/${signTour(file.id)}`} style={{ marginTop: 12 }}>Schedule a tour block</Link>
+          <h2>{rentJ ? "Rental tours" : "Home tours"}</h2>
+          <p className="muted" style={{ marginTop: 6 }}>Block a day to see {rentJ ? "rentals" : "homes"}. We can tour up to 10 in a day, listed by any agent.</p>
+          {upcoming.length > 0 && (
+            <ul className="small" style={{ margin: "10px 0 0 18px" }}>
+              {upcoming.map((t: any) => <li key={t.id}>{blockText(t.day, t.part)} <span className="tag">{t.status === "confirmed" ? "Confirmed" : "Waiting for your agent"}</span></li>)}
+            </ul>
+          )}
+          <Link className="btn" href={tourUrl} style={{ marginTop: 12 }}>{upcoming.length ? "Add or change tour blocks" : "Schedule a tour block"}</Link>
+          {getReady.length > 0 && (
+            <>
+              <div className="small" style={{ fontWeight: 700, marginTop: 18 }}>Getting ready, all at the same time</div>
+              <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
+                {getReady.map((g) => (
+                  <li key={g.label} style={{ display: "flex", gap: 10, padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+                    <span aria-hidden="true" style={{ color: g.done ? "var(--harbor)" : "var(--muted)", fontWeight: 700 }}>{g.done ? "✓" : "○"}</span>
+                    <span><b>{g.label}</b><br /><span className="muted small">{g.note}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       )}
 

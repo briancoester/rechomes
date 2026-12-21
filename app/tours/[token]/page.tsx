@@ -1,3 +1,4 @@
+import { isTourJourney } from "@/lib/tourStages";
 import Link from "next/link";
 import type { Metadata } from "next";
 import TourPicker from "@/components/TourPicker";
@@ -13,7 +14,7 @@ export default async function ToursPage({ params }: { params: { token: string } 
   const db = supabaseAdmin();
   const { data: f } = fileId
     ? await db.from("files").select("id, journey, status, profiles:owner_id (first_name)").eq("id", fileId).maybeSingle() : { data: null };
-  if (!f || (f as any).journey !== "buy")
+  if (!f || !isTourJourney((f as any).journey))
     return (
       <div className="stack">
         <h1>This link has expired</h1>

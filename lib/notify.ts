@@ -278,14 +278,15 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
 
       case "tour_invite": {
         const agent = await agentName(c.fileId);
-        await toClient(c, kind, "Ready to tour? Block your day (up to 10 homes)", {
+        const rental = c.journeyKey === "rent";
+        await toClient(c, kind, `Ready to tour? Block your day (up to 10 ${rental ? "rentals" : "homes"})`, {
           preheader: "Pick a day that works. We'll line up the homes.",
           eyebrow: "Home tours",
-          headline: "Ready to see homes in person?",
+          headline: `Ready to see ${rental ? "rentals" : "homes"} in person?`,
           greeting,
           paragraphs: [
-            `Now is a great time to tour. Pick a block over the next 14 days and ${agent ? agent : "your agent"} will line up the homes.`,
-            "We can see up to 10 homes in a single day, listed by any agent. One team, every listing.",
+            `Now is a great time to tour. Pick a block over the next 14 days and ${agent ? agent : "your agent"} will line up the ${rental ? "rentals" : "homes"}.`,
+            `We can see up to 10 ${rental ? "rentals" : "homes"} in a single day, listed by any agent. One team, every listing.`,
           ],
           cta: { label: "Click here to schedule a block", url: `${site()}/tours/${signTour(c.fileId)}` },
         }, 0, true, office());

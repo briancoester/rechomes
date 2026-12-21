@@ -1,3 +1,4 @@
+import { isTourJourney, STAGE_LOOKING } from "@/lib/tourStages";
 import { NextResponse } from "next/server";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
@@ -24,8 +25,8 @@ export async function POST(req: Request) {
   if (!fileId) return NextResponse.json({ error: "This link has expired. Sign in to schedule your tours." }, { status: 401 });
 
   const db = supabaseAdmin();
-  const { data: file } = await db.from("files").select("id, owner_id, journey, status").eq("id", fileId).single();
-  if (!file || file.journey !== "buy") return NextResponse.json({ error: "File not found" }, { status: 404 });
+  const { data: file } = await db.from("files").select("id, owner_id, journey, status, stage_index").eq("id", fileId).single();
+  if (!file || !isTourJourney(file.journey)) return NextResponse.json({ error: "File not found" }, { status: 404 });
   if (file.status === "lost" || file.status === "won") return NextResponse.json({ error: "This file is closed. Message us if plans change." }, { status: 409 });
 
   if (b.action === "cancel") {
@@ -56,6 +57,11 @@ export async function POST(req: Request) {
   if (!made.length) return NextResponse.json({ ok: true, already: true });
   await db.from("messages").insert({ file_id: fileId, author_kind: "client", author_id: file.owner_id, body: `Requested home tour blocks: ${made.join("; ")}.${note ? ` Note: ${note}` : ""}` });
   await logEvent({ fileId, profileId: file.owner_id, actor: "client", type: "tour.requested", payload: { blocks: made, note } });
+  // Booking a block moves them on to "Looking at homes". Never backwards.
+  if (file.stage_index < STAGE_LOOKING) {
+    await db.from("files").update({ stage_index: STAGE_LOOKING }).eq("id", fileId).lt("stage_index", STAGE_LOOKING);
+    await logEvent({ fileId, actor: "system", type: "file.stage_changed", payload: { from: file.stage_index, to: STAGE_LOOKING, reason: "tour scheduled" } });
+  }
   await notify("tour_requested", fileId, { names: made, body: note });
   return NextResponse.json({ ok: true, count: made.length });
 }

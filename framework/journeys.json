@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "journeys": {
     "sell": {
       "label": "Sell a home",
@@ -514,16 +514,12 @@
           "What you're looking for and your budget"
         ],
         [
-          "Financing",
-          "Pre-approval and down-payment assistance"
+          "Schedule tours",
+          "Block time to see homes, listed by any agent"
         ],
         [
-          "Buyer agreement",
-          "Signed with your agent before touring — required nationwide since August 2024"
-        ],
-        [
-          "Touring",
-          "Saved homes and showings"
+          "Looking at homes",
+          "Touring, choosing homes, your buyer agreement and pre-approval, all at once"
         ],
         [
           "Offer",
@@ -590,10 +586,11 @@
         ]
       ],
       "tasks": [
-        "Talk to a loan officer about pre-approval",
-        "Add your ID",
-        "Save 3 homes you like so your agent sees your taste",
-        "Book your buyer consultation"
+        "Schedule a home tour block",
+        "Review homes for sale and pick the ones you want to see",
+        "Sign your buyer agent agreement (a few days before your first showing, or that day)",
+        "Talk to a lender about pre-approval (it usually takes a few days to a few weeks)",
+        "Add your ID"
       ],
       "steps": [
         {
@@ -970,16 +967,12 @@
           "What you need and what you can spend"
         ],
         [
-          "Screening prep",
-          "Get your documents ready before you apply"
+          "Schedule tours",
+          "Block time to see rentals"
         ],
         [
-          "Matching",
-          "Your agent sends homes that fit"
-        ],
-        [
-          "Tours",
-          "See the ones you like"
+          "Looking at rentals",
+          "Touring, choosing rentals and getting your documents ready, all at once"
         ],
         [
           "Application",
@@ -1037,6 +1030,8 @@
         ]
       ],
       "tasks": [
+        "Schedule a rental tour block",
+        "Review rentals and pick the ones you want to see",
         "Add your ID",
         "Add recent proof of income",
         "List your last two addresses and landlords",

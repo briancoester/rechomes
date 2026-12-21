@@ -2,17 +2,17 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { notify } from "@/lib/notify";
 import { logEvent } from "@/lib/events";
 import { todayET } from "@/lib/tourText";
+import { LAST_REMINDER_STAGE, TOUR_JOURNEYS } from "@/lib/tourStages";
 export { signTour, verifyTour } from "@/lib/tourToken";
 export * from "@/lib/tourText";
 
 const DAY = 86_400_000;
 export const TOUR_EVERY_DAYS = 14;
 export const FIRST_INVITE_AFTER_DAYS = 3;
-/** Stages before "Offer" on the buyer journey (Buyer profile, Financing, Buyer agreement, Touring). */
-export const LAST_TOUR_STAGE = 3;
+export const LAST_TOUR_STAGE = LAST_REMINDER_STAGE;   // reminders stop once they reach the offer / application stage
 
 /**
- * Every active buyer file still before the offer stage gets a tour invitation every 14 days (the first one a few days
+ * Every active buyer or renter file still before the offer stage gets a tour invitation every 14 days (the first one a few days
  * after the file opens). Snoozed, lost and finished files are skipped, and they start again when a snooze ends. Each
  * file is claimed before it is emailed, so running twice never sends twice.
  */
@@ -22,7 +22,7 @@ export async function tourInvitesDue(): Promise<number> {
   const stale = new Date(now - (TOUR_EVERY_DAYS * DAY - 4 * 3600_000)).toISOString();   // a little early so the daily run never drifts to 15 days
   const young = new Date(now - FIRST_INVITE_AFTER_DAYS * DAY).toISOString();
   const { data: rows } = await db.from("files").select("id, created_at, tour_invited_at")
-    .eq("journey", "buy").eq("status", "active").lte("stage_index", LAST_TOUR_STAGE)
+    .in("journey", [...TOUR_JOURNEYS]).eq("status", "active").lte("stage_index", LAST_TOUR_STAGE)
     .or(`tour_invited_at.is.null,tour_invited_at.lte.${stale}`).limit(300);
   let n = 0;
   for (const f of rows ?? []) {
