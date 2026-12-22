@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
 import { notifyServiceQuote } from "@/lib/serviceNotify";
+import { isService, serviceLabel, OPEN_STATUSES } from "@/lib/services";
 
 const SET = ["scheduled", "done", "cancelled", "new"];
 
@@ -15,6 +16,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Staff only" }, { status: 403 });
 
   const b = await req.json().catch(() => ({}));
+
+  // Staff open a request for a client from the file: optional details, optional quote sent right away.
+  if (b.action === "create") {
+    if (!["staff", "admin"].includes(me.role)) return NextResponse.json({ error: "Only the office can open a request for a client." }, { status: 403 });
+    if (!isService(b.service)) return NextResponse.json({ error: "Pick a service." }, { status: 400 });
+    const { data: f } = await supabase.from("files").select("id, owner_id").eq("id", String(b.fileId ?? "")).maybeSingle();
+    if (!f) return NextResponse.json({ error: "File not found" }, { status: 404 });
+    const dbA = supabaseAdmin();
+    const { data: open } = await dbA.from("service_requests").select("id").eq("file_id", f.id).eq("service", b.service).in("status", OPEN_STATUSES).limit(1);
+    if (open?.length) return NextResponse.json({ error: `There's already an open ${serviceLabel(b.service).toLowerCase()} request on this file.` }, { status: 409 });
+    const note = String(b.note ?? "").trim().slice(0, 1500) || null;
+    const amount = Number(String(b.amount ?? "").replace(/[^0-9.]/g, ""));
+    const quoting = !!String(b.amount ?? "").trim();
+    if (quoting && (!isFinite(amount) || amount <= 0 || amount > 10_000_000)) return NextResponse.json({ error: "Enter the quote amount in dollars." }, { status: 400 });
+    const now = new Date().toISOString();
+    const { data: row, error } = await dbA.from("service_requests").insert({
+      owner_id: f.owner_id, file_id: f.id, service: b.service, note,
+      ...(quoting ? { status: "quoted", quote_amount: amount, quote_note: String(b.quoteNote ?? "").trim().slice(0, 1500) || null, quoted_at: now, quoted_by: user.id } : {}),
+    }).select("id").single();
+    if (error || !row) return NextResponse.json({ error: "That didn't save. Please try again." }, { status: 400 });
+    await logEvent({ fileId: f.id, profileId: user.id, actor: "professional", type: "service.requested", payload: { service: b.service, id: row.id, by: "staff" } });
+    if (quoting) await notifyServiceQuote(row.id);   // the client hears about it only when there is a quote to look at
+    return NextResponse.json({ ok: true, id: row.id });
+  }
+
   const { data: r } = await supabase.from("service_requests").select("id, file_id, owner_id").eq("id", String(b.id ?? "")).maybeSingle();
   if (!r) return NextResponse.json({ error: "Request not found" }, { status: 404 });
   const db = supabaseAdmin();

@@ -12,6 +12,7 @@ import JumpNav from "@/components/JumpNav";
 import AdminTours from "@/components/AdminTours";
 import AdminOffers, { type Offer } from "@/components/AdminOffers";
 import StageTracker from "@/components/StageTracker";
+import AdminNewRequest from "@/components/AdminNewRequest";
 import AdminTenants, { type Tenant, type Lease } from "@/components/AdminTenants";
 import FileTeam, { type Person } from "@/components/FileTeam";
 import FileLog, { type LogEntry } from "@/components/FileLog";
@@ -199,7 +200,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
       <div className="card" id="services" style={{ scrollMarginTop: 12 }}>
         <h2>Service requests</h2>
         {(reqRows ?? []).length === 0
-          ? <p className="muted">None yet. They appear here when the client taps a service.</p>
+          ? <p className="muted">None yet. They appear here when the client taps a service, or add one below.</p>
           : <div className="stack" style={{ marginTop: 8 }}>
               {(reqRows ?? []).map((x: any) => (
                 <RequestRow key={x.id} showClient={false} r={{
@@ -207,6 +208,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
                 } as AdminReq} />
               ))}
             </div>}
+        {["staff", "admin"].includes(me.role) && <AdminNewRequest fileId={f.id} clientName={owner?.first_name && owner.first_name !== "Friend" ? owner.first_name : "the client"} />}
       </div>
 
       {f.journey === "sell" && (
