@@ -285,7 +285,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
           return (
             <>
               {file.journey !== "finance" && show(agentA, "Your agent")}
-              {(file.journey === "buy" || file.journey === "finance" || (loA && file.journey !== "listing")) && show(loA, "Your loan officer")}
+              {(file.journey === "buy" || file.journey === "finance" || (loA && !["listing", "rent"].includes(file.journey))) && show(loA, "Your loan officer")}
               {team.find((a) => a.role === "staff") && show(team.find((a) => a.role === "staff"), "Your client coordinator")}
               {others.filter((a) => a.role !== "staff").map((a, i) => show(a, String(a.role).replace("_", " ") + (i ? ` ${i + 1}` : "")))}
             </>

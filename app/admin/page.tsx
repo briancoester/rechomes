@@ -19,7 +19,7 @@ export default async function AdminHome() {
 
   // RLS does the scoping: office sees everything, an agent sees only assigned files.
   const todayET = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [{ data: files }, { data: msgs }, { data: tours }, { count: openRequests }, { count: newRequests }, { data: renewals }] = await Promise.all([
+  const [{ data: files }, { data: msgs }, { data: tours }, { count: openRequests }, { count: newRequests }, { data: activeTours }, { data: renewals }] = await Promise.all([
     supabase.from("files")
       .select(`id, file_number, journey, stage_index, steps_done, status, snoozed_until, lost_reason, data, created_at, updated_at,
                owner_id,
@@ -31,6 +31,7 @@ export default async function AdminHome() {
     supabase.from("tour_blocks").select("file_id").eq("status", "requested").gte("day", todayET),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).in("status", ["new", "quoted", "accepted", "scheduled"]),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "new"),
+    supabase.from("tour_blocks").select("file_id").in("status", ["requested", "confirmed"]).gte("day", todayET),
     supabase.from("lease_terms").select("file_id, renewal_date").not("renewal_date", "is", null).lte("renewal_date", new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10)),
   ]);
 
@@ -41,6 +42,7 @@ export default async function AdminHome() {
     if (m.author_kind === "professional") { if (!e.lastPro) e.lastPro = m.created_at; e.firstPro = m.created_at; }
     byFile.set(m.file_id, e);
   }
+  const toured = new Set((activeTours ?? []).map((t: any) => t.file_id));
   const renewalBy = new Map<string, string>((renewals ?? []).map((r: any) => [r.file_id, r.renewal_date]));
   const tourFiles = new Set((tours ?? []).map((t: any) => t.file_id));
 
@@ -58,6 +60,7 @@ export default async function AdminHome() {
     if (!assigned) flags.push("Unassigned");
     if (m.lastClient && (!m.lastPro || new Date(m.lastClient) > new Date(m.lastPro))) { const d = ago(m.lastClient); flags.push(d >= 2 ? `Client waiting ${d}d` : "Client waiting"); }
     if (tourFiles.has(f.id)) flags.push("Tour request");
+    if (["buy", "rent"].includes(f.journey) && f.status === "active" && f.stage_index <= 2 && f.steps_done >= J.steps.length && !toured.has(f.id)) flags.push("Needs tour block");
     const rn = renewalBy.get(f.id);
     if (rn && ["active", "won"].includes(f.status)) { const d = Math.round((new Date(rn + "T12:00:00Z").getTime() - new Date(todayET + "T12:00:00Z").getTime()) / 86_400_000); if (d >= 0) flags.push(`Renewal in ${d}d`); }
     if (f.steps_done < J.steps.length) flags.push(`Profile ${Math.round((f.steps_done / J.steps.length) * 100)}%`);

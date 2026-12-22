@@ -61,6 +61,8 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
     ? await supabase.from("tour_blocks").select("id, day, part, status, note").eq("file_id", params.id).order("day", { ascending: true }).limit(60)
     : { data: [] as any[] };
   const f: any = file.data;
+  const todayET = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const needsTour = ["buy", "rent"].includes(f.journey) && f.status === "active" && f.stage_index <= 2 && !(tourRows ?? []).some((t: any) => ["requested", "confirmed"].includes(t.status) && t.day >= todayET);
   const J = JOURNEYS[f.journey] ?? journey(f.journey);
   const owner: any = f.profiles;
   const d = f.data ?? {};
@@ -139,7 +141,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           { id: "assign", label: "Team" },
           { id: "addtask", label: "Add task" },
           ...(["sell", "listing"].includes(f.journey) ? [{ id: "report", label: f.journey === "listing" ? "Rental analysis" : "Value report" }] : []),
-          ...(["buy", "rent"].includes(f.journey) ? [{ id: "tours", label: "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
+          ...(["buy", "rent"].includes(f.journey) ? [{ id: "tours", label: needsTour ? "Tours · schedule" : "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
           ...(f.journey === "sell" ? [{ id: "offers", label: "Offers", count: offers.length }] : []),
           ...(f.journey === "listing" ? [{ id: "tenant", label: "Tenant and lease", count: (tn?.data ?? []).length }] : []),
           { id: "services", label: "Service requests", count: (reqRows ?? []).length },
@@ -187,9 +189,14 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
       {["buy", "rent"].includes(f.journey) && (
         <div className="card" id="tours" style={{ scrollMarginTop: 12 }}>
           <h2>Home tours</h2>
+          {needsTour && (
+            <div style={{ background: "var(--brass-soft, #fbf3e0)", border: "1px solid var(--brass)", borderRadius: 10, padding: "10px 12px", margin: "8px 0" }}>
+              <b>No tour block booked yet.</b> <span className="small">Schedule one for {clientFirst} below, or they can pick days from the link in their portal.</span>
+            </div>
+          )}
           <AdminTours rows={(tourRows ?? []).map((t: any) => ({ ...t, text: `${blockText(t.day, t.part)}` }))} />
           {f.status !== "lost" && f.status !== "won" && (
-            <details style={{ marginTop: 12 }}>
+            <details open={needsTour} style={{ marginTop: 12 }}>
               <summary style={{ cursor: "pointer", fontWeight: 600 }}>Schedule a tour block for {clientFirst}</summary>
               <p className="muted small">Use this when {clientFirst} gave you their availability by phone, text or in person. The block is saved as confirmed and {clientFirst} can be emailed.</p>
               <TourPicker staffFileId={f.id} token="" days={tourDays().map((iso) => ({ iso, label: dayLabel(iso) }))}
