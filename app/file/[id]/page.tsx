@@ -139,6 +139,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       )}
 
       <JumpNav items={[
+        { id: "team", label: "Your team" },
         { id: "messages", label: "Messages" },
         ...(clientOffers.length ? [{ id: "offers", label: "Offers" }] : []),
         { id: "documents", label: "Documents" },
@@ -148,7 +149,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         ...(tourable ? [{ id: "tours", label: "Home tours" }] : []),
         ...(file.journey === "listing" && (tenantRows.length > 0 || lease) ? [{ id: "tenant", label: "Tenant and lease" }] : []),
         ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
-        { id: "team", label: "Your team" },
         { id: "answers", label: "What you told us" },
       ]} />
 
@@ -164,6 +164,39 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       </div>
 
+
+      <div className="card" id="team" style={{ scrollMarginTop: 12 }}>
+        <h2>Your team</h2>
+        {(() => {
+          const show = (a: any, title: string) => {
+            const p = a?.profiles;
+            return (
+              <div style={{ marginTop: 10 }} key={title}>
+                <div className="muted small" style={{ textTransform: "uppercase", letterSpacing: ".05em", fontWeight: 700 }}>{title}</div>
+                {p ? (
+                  <p style={{ margin: "2px 0 0" }}>
+                    <b>{[p.first_name, p.last_name].filter(Boolean).join(" ")}</b>{p.company ? ` · ${p.company}` : ""}{a.role === "loan_officer" && p.license_number ? ` · NMLS ${p.license_number}` : ""}
+                    <br /><span className="muted">{[p.phone ? displayPhone(p.phone) : "", p.email ?? ""].filter(Boolean).join(" · ")}</span>
+                  </p>
+                ) : <p className="muted" style={{ margin: "2px 0 0" }}>Being assigned now. We'll reach out with the introduction, usually the same business day.</p>}
+              </div>
+            );
+          };
+          const agentA = team.find((a) => a.role === "agent") ?? team.find((a) => !["loan_officer", "staff"].includes(a.role));
+          const loA = team.find((a) => a.role === "loan_officer");
+          const others = team.filter((a) => a !== agentA && a !== loA);
+          return (
+            <>
+              {file.journey !== "finance" && show(agentA, "Your agent")}
+              {(file.journey === "buy" || file.journey === "finance" || (loA && !["listing", "rent"].includes(file.journey))) && show(loA, "Your loan officer")}
+              {team.find((a) => a.role === "staff") && show(team.find((a) => a.role === "staff"), "Your client coordinator")}
+              {others.filter((a) => a.role !== "staff").map((a, i) => show(a, String(a.role).replace("_", " ") + (i ? ` ${i + 1}` : "")))}
+            </>
+          );
+        })()}
+      </div>
+
+      <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={threadMsgs} /></div>
 
       <BackToTop />
 
@@ -263,8 +296,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
 
       {clientOffers.length > 0 && <div className="card" id="offers" style={{ scrollMarginTop: 12 }}><ClientOffers offers={clientOffers} /></div>}
 
-      <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={threadMsgs} /></div>
-
       <div className="card" id="documents" style={{ scrollMarginTop: 12 }}>
         <Documents fileId={file.id} folders={J.folders} docs={docs ?? []} />
       </div>
@@ -274,37 +305,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       {file.owner_id === user.id && (
         <div className="card"><ServiceRequests fileId={file.id} requests={(reqs ?? []) as Req[]} /></div>
       )}
-
-      <div className="card" id="team" style={{ scrollMarginTop: 12 }}>
-        <h2>Your team</h2>
-        {(() => {
-          const show = (a: any, title: string) => {
-            const p = a?.profiles;
-            return (
-              <div style={{ marginTop: 10 }} key={title}>
-                <div className="muted small" style={{ textTransform: "uppercase", letterSpacing: ".05em", fontWeight: 700 }}>{title}</div>
-                {p ? (
-                  <p style={{ margin: "2px 0 0" }}>
-                    <b>{[p.first_name, p.last_name].filter(Boolean).join(" ")}</b>{p.company ? ` · ${p.company}` : ""}{a.role === "loan_officer" && p.license_number ? ` · NMLS ${p.license_number}` : ""}
-                    <br /><span className="muted">{[p.phone ? displayPhone(p.phone) : "", p.email ?? ""].filter(Boolean).join(" · ")}</span>
-                  </p>
-                ) : <p className="muted" style={{ margin: "2px 0 0" }}>Being assigned now. We'll reach out with the introduction, usually the same business day.</p>}
-              </div>
-            );
-          };
-          const agentA = team.find((a) => a.role === "agent") ?? team.find((a) => !["loan_officer", "staff"].includes(a.role));
-          const loA = team.find((a) => a.role === "loan_officer");
-          const others = team.filter((a) => a !== agentA && a !== loA);
-          return (
-            <>
-              {file.journey !== "finance" && show(agentA, "Your agent")}
-              {(file.journey === "buy" || file.journey === "finance" || (loA && !["listing", "rent"].includes(file.journey))) && show(loA, "Your loan officer")}
-              {team.find((a) => a.role === "staff") && show(team.find((a) => a.role === "staff"), "Your client coordinator")}
-              {others.filter((a) => a.role !== "staff").map((a, i) => show(a, String(a.role).replace("_", " ") + (i ? ` ${i + 1}` : "")))}
-            </>
-          );
-        })()}
-      </div>
 
       <details className="card" id="answers" style={{ scrollMarginTop: 12 }}>
         <summary style={{ cursor: "pointer", fontWeight: 600 }}>What you told us</summary>
