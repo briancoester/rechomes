@@ -6,6 +6,8 @@ export type Tenant = { id: string; name: string; email: string | null; phone: st
 export type Lease = { monthly_rent: number | null; security_deposit: number | null; pet_deposit: number | null; rent_due_day: number | null; lease_start: string | null; lease_end: string | null; renewal_date: string | null; notes: string | null } | null;
 
 const fmtPhone = (d: string | null) => (d && d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d ?? "");
+const fmt = (d: string) => (d ? "$" + Number(d).toLocaleString("en-US") : "");
+const num = (v: string, n = 5) => v.replace(/\D/g, "").slice(0, n);
 const blank = { name: "", email: "", phone: "", notes: "", isPrimary: false };
 
 /** Staff card on a rental-property file: who the tenants are and what the lease says. */
@@ -14,8 +16,8 @@ export default function AdminTenants({ fileId, tenants, lease }: { fileId: strin
   const [t, setT] = useState(blank);
   const [editing, setEditing] = useState<string | null>(null);
   const [terms, setTerms] = useState({
-    monthlyRent: lease?.monthly_rent != null ? String(lease.monthly_rent) : "", securityDeposit: lease?.security_deposit != null ? String(lease.security_deposit) : "",
-    petDeposit: lease?.pet_deposit != null ? String(lease.pet_deposit) : "", rentDueDay: lease?.rent_due_day != null ? String(lease.rent_due_day) : "",
+    monthlyRent: lease?.monthly_rent != null ? String(Math.round(lease.monthly_rent)) : "", securityDeposit: lease?.security_deposit != null ? String(Math.round(lease.security_deposit)) : "",
+    petDeposit: lease?.pet_deposit != null ? String(Math.round(lease.pet_deposit)) : "", rentDueDay: lease?.rent_due_day != null ? String(lease.rent_due_day) : "",
     leaseStart: lease?.lease_start ?? "", leaseEnd: lease?.lease_end ?? "", renewalDate: lease?.renewal_date ?? "", notes: lease?.notes ?? "",
   });
   const [busy, setBusy] = useState(""); const [err, setErr] = useState(""); const [ok, setOk] = useState("");
@@ -76,12 +78,12 @@ export default function AdminTenants({ fileId, tenants, lease }: { fileId: strin
       <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
         <b>Lease terms</b>
         <div className="row">
-          <label className="f">Monthly rent<input inputMode="decimal" placeholder="$" value={terms.monthlyRent} onChange={(e) => set("monthlyRent", e.target.value)} /></label>
+          <label className="f">Monthly rent<input inputMode="numeric" autoComplete="off" placeholder="$" value={fmt(terms.monthlyRent)} onChange={(e) => set("monthlyRent", num(e.target.value))} /></label>
           <label className="f">Rent due on day<input inputMode="numeric" placeholder="1" value={terms.rentDueDay} onChange={(e) => set("rentDueDay", e.target.value)} /></label>
         </div>
         <div className="row">
-          <label className="f">Security deposit<input inputMode="decimal" placeholder="$" value={terms.securityDeposit} onChange={(e) => set("securityDeposit", e.target.value)} /></label>
-          <label className="f">Pet deposit <span className="hint">optional</span><input inputMode="decimal" placeholder="$" value={terms.petDeposit} onChange={(e) => set("petDeposit", e.target.value)} /></label>
+          <label className="f">Security deposit<input inputMode="numeric" autoComplete="off" placeholder="$" value={fmt(terms.securityDeposit)} onChange={(e) => set("securityDeposit", num(e.target.value))} /></label>
+          <label className="f">Pet deposit <span className="hint">optional</span><input inputMode="numeric" autoComplete="off" placeholder="$" value={fmt(terms.petDeposit)} onChange={(e) => set("petDeposit", num(e.target.value))} /></label>
         </div>
         <div className="row">
           <label className="f">Lease start<input type="date" value={terms.leaseStart} onChange={(e) => set("leaseStart", e.target.value)} /></label>

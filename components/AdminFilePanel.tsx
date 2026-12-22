@@ -45,6 +45,7 @@ export default function AdminFilePanel({
   }
 
   const isRent = journeyKey === "listing";
+  const fmtMoney = (d: string) => (d ? "$" + Number(d).toLocaleString("en-US") : "");
 
   return (
     <>
@@ -146,12 +147,12 @@ export default function AdminFilePanel({
         </p>
         <div className="row">
           <label className="f">{isRent ? "Low monthly rent" : "As-is"}
-            <input value={rep.low} onChange={(e) => setRep({ ...rep, low: e.target.value })} placeholder="385000" /></label>
+            <input inputMode="numeric" autoComplete="off" value={fmtMoney(rep.low)} onChange={(e) => setRep({ ...rep, low: e.target.value.replace(/\D/g, "").slice(0, isRent ? 5 : 9) })} placeholder={isRent ? "$" : "385000"} /></label>
           <label className="f">{isRent ? "High monthly rent" : "As-repaired"}
-            <input value={rep.high} onChange={(e) => setRep({ ...rep, high: e.target.value })} placeholder="445000" /></label>
+            <input inputMode="numeric" autoComplete="off" value={fmtMoney(rep.high)} onChange={(e) => setRep({ ...rep, high: e.target.value.replace(/\D/g, "").slice(0, isRent ? 5 : 9) })} placeholder={isRent ? "$" : "445000"} /></label>
         </div>
         {isRent && <label className="f">Recommended monthly rent
-          <input value={rep.recommended} onChange={(e) => setRep({ ...rep, recommended: e.target.value })} placeholder="2400" /></label>}
+          <input inputMode="numeric" autoComplete="off" value={fmtMoney(rep.recommended)} onChange={(e) => setRep({ ...rep, recommended: e.target.value.replace(/\D/g, "").slice(0, 5) })} placeholder="$" /></label>}
         <label className="f">{isRent ? "Comparable rentals and what the owner should know" : "What the client should understand about it"}
           <textarea value={rep.narrative} onChange={(e) => setRep({ ...rep, narrative: e.target.value })}
             placeholder={isRent ? "Based on four comparable rentals within a mile in the last 90 days." : "Based on four sales within a half mile in the last six months."} /></label>
