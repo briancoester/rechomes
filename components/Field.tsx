@@ -2,6 +2,7 @@
 import { STATES, type Field as F } from "@/lib/framework";
 import PlacePicker from "./PlacePicker";
 import StatePicker from "./StatePicker";
+import { mustHaveSuggestions } from "@/lib/suggest";
 
 type Props = { f: F; value: any; onChange: (k: string, v: any) => void; data?: Record<string, any> };
 
@@ -84,6 +85,24 @@ export default function Field({ f, value, onChange, data }: Props) {
             >{o}</button>
           ))}
         </div>
+      );
+    }
+    case "mustdyn": {
+      const arr: string[] = Array.isArray(value) ? value : [];
+      const { picks, rest, summary } = mustHaveSuggestions(data ?? {});
+      const chip = (o: string) => (
+        <button key={o} type="button" className="chip" aria-pressed={arr.includes(o)}
+          onClick={() => set(arr.includes(o) ? arr.filter((x) => x !== o) : [...arr, o])}>{o}</button>
+      );
+      return group(
+        <>
+          {summary && <p className="muted small" style={{ margin: "6px 0 0" }}>For a {summary}, people often care about:</p>}
+          <div className="chips" style={{ marginTop: 8 }}>{picks.map(chip)}</div>
+          <details className="morechips" open={arr.some((x) => rest.includes(x))}>
+            <summary>More ideas</summary>
+            <div className="chips" style={{ marginTop: 8 }}>{rest.map(chip)}</div>
+          </details>
+        </>
       );
     }
     case "grid": {

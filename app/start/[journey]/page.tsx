@@ -20,7 +20,7 @@ export default async function Start({
   // Resuming: pick up at the first screen they haven't completed.
   if (searchParams.file) {
     const { data: file } = await supabase
-      .from("files").select("id, journey, data, steps_done").eq("id", searchParams.file).single();
+      .from("files").select("id, journey, data, steps_done, owner_id").eq("id", searchParams.file).single();
     if (file) {
       return (
         <IntakeForm
@@ -30,6 +30,7 @@ export default async function Start({
           startStep={file.steps_done}
           queue={queue}
           backTo={back}
+          staff={file.owner_id !== user.id}
         />
       );
     }

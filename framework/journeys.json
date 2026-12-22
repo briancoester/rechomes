@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "journeys": {
     "sell": {
       "label": "Sell a home",
@@ -679,6 +679,7 @@
                 "Single-family",
                 "Townhouse",
                 "Condo",
+                "55+ Senior Community",
                 "Multi-family",
                 "Manufactured",
                 "Land"
@@ -687,12 +688,12 @@
             },
             {
               "k": "_size",
-              "l": "Size",
+              "l": "Size (at least)",
               "t": "head"
             },
             {
               "k": "beds",
-              "l": "Bedrooms (at least)",
+              "l": "Bedrooms",
               "t": "select",
               "o": [
                 "1",
@@ -707,7 +708,7 @@
             },
             {
               "k": "baths",
-              "l": "Bathrooms (at least)",
+              "l": "Bathrooms",
               "t": "select",
               "o": [
                 "1",
@@ -724,7 +725,7 @@
             },
             {
               "k": "sqft",
-              "l": "Square feet (at least)",
+              "l": "Square feet",
               "t": "select",
               "o": [
                 "Under 500",
@@ -742,44 +743,6 @@
               ],
               "half": 1
             },
-            {
-              "k": "_must",
-              "l": "Must-haves",
-              "t": "head"
-            },
-            {
-              "k": "mustHaves",
-              "l": "What matters most?",
-              "t": "multi",
-              "o": [
-                "Garage",
-                "Yard",
-                "Single level",
-                "Finished basement",
-                "Updated kitchen",
-                "Good schools",
-                "Near transit",
-                "Low HOA",
-                "Pool",
-                "Acreage",
-                "Move-in ready",
-                "Fixer-upper is fine",
-                "Home office space",
-                "Pet friendly"
-              ]
-            },
-            {
-              "k": "mustHavesNotes",
-              "l": "Anything else?",
-              "t": "textarea",
-              "hint": "Optional"
-            }
-          ]
-        },
-        {
-          "title": "Your budget",
-          "note": "Ranges are fine. Nothing here is a commitment.",
-          "fields": [
             {
               "k": "_price",
               "l": "Price and payment",
@@ -866,8 +829,42 @@
                 "Not sure"
               ],
               "hint": "A rough band is enough — no credit pull, no score needed. It decides which loan programs and assistance you qualify for."
+            },
+            {
+              "k": "_must",
+              "l": "Must-haves",
+              "t": "head"
+            },
+            {
+              "k": "mustHaves",
+              "l": "What matters most?",
+              "t": "mustdyn",
+              "o": [
+                "Garage",
+                "Yard",
+                "Single level",
+                "Finished basement",
+                "Updated kitchen",
+                "Good schools",
+                "Near transit",
+                "Low HOA",
+                "Pool",
+                "Acreage",
+                "Move-in ready",
+                "Fixer-upper is fine",
+                "Home office space",
+                "Pet friendly"
+              ],
+              "hint": "Based on what you picked above. Tap everything that matters."
+            },
+            {
+              "k": "mustHavesNotes",
+              "l": "Anything else?",
+              "t": "textarea",
+              "hint": "Optional"
             }
-          ]
+          ],
+          "note": "Ranges are fine. Nothing here is a commitment."
         },
         {
           "title": "Financing",
@@ -960,6 +957,12 @@
               "hint": "Optional. In your own words. This is the part your agent reads first."
             }
           ]
+        },
+        {
+          "title": "Review and finish",
+          "note": "Check your answers. Tap Edit on anything that needs a change, then finish to save your profile.",
+          "review": true,
+          "fields": []
         }
       ]
     },

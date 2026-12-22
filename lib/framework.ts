@@ -4,13 +4,13 @@ import complianceJson from "@/framework/compliance.json";
 
 export type FieldType =
   | "text" | "textarea" | "select" | "state" | "number" | "money"
-  | "zip" | "date" | "seg" | "multi" | "grid" | "head" | "places" | "states";
+  | "zip" | "date" | "seg" | "multi" | "grid" | "head" | "places" | "states" | "mustdyn";
 
 export type Field = {
   k: string; l: string; t?: FieldType; hint?: string; o?: string[];
   rows?: string[]; req?: 1; half?: 1; step?: string; showIf?: [string, string];
 };
-export type Step = { title: string; note?: string; fields: Field[] };
+export type Step = { title: string; note?: string; fields: Field[]; review?: boolean };
 export type Journey = {
   label: string; sub: string;
   stages: [string, string][];
