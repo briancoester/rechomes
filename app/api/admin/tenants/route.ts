@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
+import { signTenant } from "@/lib/tenantToken";
+import { renderEmail } from "@/lib/emailTemplate";
+import { deliver, office, site, hi } from "@/lib/notify";
 
 const digits = (v: unknown) => String(v ?? "").replace(/\D/g, "").slice(-10) || null;
 const money = (v: unknown) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return String(v ?? "").trim() && isFinite(n) ? n : null; };
@@ -48,6 +51,19 @@ export async function POST(req: Request) {
     const { error } = await db.from("lease_terms").upsert(row, { onConflict: "file_id" });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     await logEvent({ fileId: file.id, profileId: user.id, actor: "professional", type: "lease.updated", payload: { rent: row.monthly_rent, renewal: row.renewal_date } });
+    return NextResponse.json({ ok: true });
+  }
+  if (b.action === "send_link") {
+    const { data: t } = await db.from("tenants").select("name, email").eq("id", String(b.id)).eq("file_id", file.id).is("deleted_at", null).maybeSingle();
+    if (!t?.email) return NextResponse.json({ error: "Add this tenant's email first." }, { status: 400 });
+    const w = renderEmail({
+      preheader: "Your link to request repairs and other service.", eyebrow: "Service requests", headline: "Need something fixed? Tell us here.",
+      greeting: `Hi ${hi(t.name.split(" ")[0])},`,
+      paragraphs: ["Use this link any time you need a repair, paint or other help at your home. It takes a minute, and our team follows up with next steps.", "Save this email so you can find the link again."],
+      cta: { label: "Request service", url: `${site()}/tenant/${signTenant(file.id)}` },
+    });
+    await deliver("tenant_link", file.id, { to: t.email, subject: "Your link to request service", text: w.text, html: w.html, replyTo: office() });
+    await logEvent({ fileId: file.id, profileId: user.id, actor: "professional", type: "tenant.link_sent", payload: { name: t.name } });
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });

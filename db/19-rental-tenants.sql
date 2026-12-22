@@ -16,3 +16,10 @@ alter table reports add column if not exists recommended_value numeric(14,2);
 
 -- Remembers which renewal date has already been reminded, so each one is emailed once. (Applied live as lease_renewal_reminded.)
 alter table lease_terms add column if not exists renewal_reminded_for date;
+
+-- Who opened a service request (client, staff, or a tenant using their link). (Applied live as service_requests_requester.)
+alter table service_requests
+  add column if not exists requested_by text not null default 'client' check (requested_by in ('client','staff','tenant')),
+  add column if not exists requester_name text,
+  add column if not exists requester_email text,
+  add column if not exists requester_phone text;

@@ -12,6 +12,8 @@ import JumpNav from "@/components/JumpNav";
 import AdminTours from "@/components/AdminTours";
 import AdminOffers, { type Offer } from "@/components/AdminOffers";
 import StageTracker from "@/components/StageTracker";
+import { signTenant } from "@/lib/tenantToken";
+import { site } from "@/lib/notify";
 import AdminNewRequest from "@/components/AdminNewRequest";
 import AdminTenants, { type Tenant, type Lease } from "@/components/AdminTenants";
 import FileTeam, { type Person } from "@/components/FileTeam";
@@ -155,7 +157,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
 
       <FileTeam fileId={f.id} journeyKey={f.journey} current={current as any} people={people} />
 
-      {f.journey === "listing" && <AdminTenants fileId={f.id} tenants={(tn?.data ?? []) as Tenant[]} lease={(ls?.data ?? null) as Lease} />}
+      {f.journey === "listing" && <AdminTenants fileId={f.id} tenants={(tn?.data ?? []) as Tenant[]} lease={(ls?.data ?? null) as Lease} requestLink={`${site()}/tenant/${signTenant(f.id)}`} />}
 
       <AdminFilePanel
         fileId={f.id}

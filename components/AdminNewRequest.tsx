@@ -39,7 +39,7 @@ export default function AdminNewRequest({ fileId, clientName }: { fileId: string
           onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 7))} /></label>
       {amount && <label className="f">Quote note <span className="hint">optional</span>
         <input value={quoteNote} onChange={(e) => setQuoteNote(e.target.value)} /></label>}
-      <p className="muted small" style={{ margin: 0 }}>{amount ? "The client will be emailed this quote." : "The client isn't emailed until you send a quote."}</p>
+      <p className="muted small" style={{ margin: 0 }}>The team, the owner and the primary tenant are emailed when this is created.{amount ? " The owner also gets the quote." : ""}</p>
       <div className="actions">
         <button type="button" className="btn" disabled={!service || busy} onClick={save}>{busy ? "Saving…" : amount ? "Create and send quote" : "Create request"}</button>
         <button type="button" className="btn ghost" onClick={() => setOpen(false)}>Cancel</button>

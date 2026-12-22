@@ -11,7 +11,7 @@ const num = (v: string, n = 5) => v.replace(/\D/g, "").slice(0, n);
 const blank = { name: "", email: "", phone: "", notes: "", isPrimary: false };
 
 /** Staff card on a rental-property file: who the tenants are and what the lease says. */
-export default function AdminTenants({ fileId, tenants, lease }: { fileId: string; tenants: Tenant[]; lease: Lease }) {
+export default function AdminTenants({ fileId, tenants, lease, requestLink }: { fileId: string; tenants: Tenant[]; lease: Lease; requestLink?: string }) {
   const router = useRouter();
   const [t, setT] = useState(blank);
   const [editing, setEditing] = useState<string | null>(null);
@@ -52,6 +52,7 @@ export default function AdminTenants({ fileId, tenants, lease }: { fileId: strin
                 <button type="button" className="linkbtn" onClick={() => { setEditing(x.id); setT({ name: x.name, email: x.email ?? "", phone: fmtPhone(x.phone), notes: x.notes ?? "", isPrimary: x.is_primary }); }}>Edit</button>
                 {x.phone && <a className="linkbtn" href={`tel:+1${x.phone}`}>Call</a>}
                 {x.email && <a className="linkbtn" href={`mailto:${x.email}`}>Email</a>}
+                {x.email && <button type="button" className="linkbtn" disabled={busy === "l" + x.id} onClick={() => post({ action: "send_link", id: x.id }, "l" + x.id, `Service request link sent to ${x.name}.`)}>Send service link</button>}
                 <button type="button" className="linkbtn" style={{ color: "var(--warn)" }} onClick={() => confirm(`Remove ${x.name}?`) && post({ action: "remove", id: x.id }, "rm", "Tenant removed.")}>Remove</button>
               </div>
             </li>
@@ -74,6 +75,14 @@ export default function AdminTenants({ fileId, tenants, lease }: { fileId: strin
           </div>
         </details>
       </div>
+
+      {requestLink && (
+        <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
+          <b>Tenant service link</b>
+          <p className="muted small" style={{ margin: "4px 0 8px" }}>A tenant who opens this can request a repair or other service without signing in. The team, owner and primary tenant are emailed.</p>
+          <button type="button" className="btn ghost" onClick={async () => { try { await navigator.clipboard.writeText(requestLink); setOk("Link copied."); } catch { setErr("Couldn't copy. Use Send service link on a tenant instead."); } }}>Copy link</button>
+        </div>
+      )}
 
       <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
         <b>Lease terms</b>
