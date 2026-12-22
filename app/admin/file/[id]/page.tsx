@@ -135,11 +135,11 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           </p>
         )}
         <JumpNav items={[
+          { id: "assign", label: "Team" },
           { id: "log", label: "Messages & notes", count: logEntries.length },
           { id: "profile", label: "Fill out profile" },
           { id: "stage", label: "Stage" },
           { id: "status", label: "Status" },
-          { id: "assign", label: "Team" },
           { id: "addtask", label: "Add task" },
           ...(["sell", "listing"].includes(f.journey) ? [{ id: "report", label: f.journey === "listing" ? "Rental analysis" : "Value report" }] : []),
           ...(["buy", "rent"].includes(f.journey) ? [{ id: "search", label: "MLS search link" }] : []),
@@ -160,6 +160,10 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
       </div>
 
       <FileTeam fileId={f.id} journeyKey={f.journey} current={current as any} people={people} />
+
+      <div className="card" id="log" style={{ scrollMarginTop: 12 }}>
+        <FileLog fileId={f.id} entries={logEntries} clientName={clientFirst} />
+      </div>
 
       {f.journey === "listing" && <AdminTenants fileId={f.id} tenants={(tn?.data ?? []) as Tenant[]} lease={(ls?.data ?? null) as Lease} requestLink={`${site()}/tenant/${signTenant(f.id)}`} />}
 
@@ -182,10 +186,6 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         <Link className="btn" href={`/start/${f.journey}?file=${f.id}&back=${encodeURIComponent(`/admin/file/${f.id}`)}`}>
           {f.steps_done >= J.steps.length ? "Edit profile answers" : "Fill out profile"}
         </Link>
-      </div>
-
-      <div className="card" id="log" style={{ scrollMarginTop: 12 }}>
-        <FileLog fileId={f.id} entries={logEntries} clientName={clientFirst} />
       </div>
 
       {["buy", "rent"].includes(f.journey) && (
