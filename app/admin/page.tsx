@@ -48,7 +48,7 @@ export default async function AdminHome() {
     const J = JOURNEYS[f.journey];
     const owner: any = f.profiles;
     const live = (f.assignments ?? []).filter((a: any) => !a.released_at);
-    const assigned = live.find((a: any) => a.role === "agent") ?? live.find((a: any) => a.role !== "loan_officer");
+    const assigned = live.find((a: any) => a.role === "agent") ?? live.find((a: any) => !["loan_officer", "staff"].includes(a.role));
     const loA: any = live.find((a: any) => a.role === "loan_officer");
     const pro: any = assigned?.profiles;
     const m = byFile.get(f.id) ?? {};

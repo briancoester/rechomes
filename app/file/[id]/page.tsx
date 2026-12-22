@@ -57,7 +57,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   const left = J.steps.length - file.steps_done;
   const openTask = (tasks ?? []).find((t: any) => !t.completed_at);
   const team: any[] = (assignment as any[] | null) ?? [];
-  const pro: any = (team.find((a) => a.role === "agent") ?? team.find((a) => a.role !== "loan_officer") ?? team[0])?.profiles;
+  const pro: any = (team.find((a) => a.role === "agent") ?? team.find((a) => !["loan_officer", "staff"].includes(a.role)) ?? team[0])?.profiles;
   const tourable = isTourJourney(file.journey) && file.status !== "lost" && file.status !== "won" && file.stage_index <= LAST_BUTTON_STAGE;
   const { data: blocksRaw } = tourable
     ? await supabase.from("tour_blocks").select("id, day, part, status").eq("file_id", params.id).in("status", ["requested", "confirmed"]).order("day", { ascending: true }).limit(10)
@@ -248,14 +248,15 @@ export default async function FilePage({ params }: { params: { id: string } }) {
               </div>
             );
           };
-          const agentA = team.find((a) => a.role === "agent") ?? team.find((a) => !["loan_officer"].includes(a.role));
+          const agentA = team.find((a) => a.role === "agent") ?? team.find((a) => !["loan_officer", "staff"].includes(a.role));
           const loA = team.find((a) => a.role === "loan_officer");
           const others = team.filter((a) => a !== agentA && a !== loA);
           return (
             <>
               {file.journey !== "finance" && show(agentA, "Your agent")}
               {(file.journey === "buy" || file.journey === "finance" || loA) && show(loA, "Your loan officer")}
-              {others.map((a, i) => show(a, String(a.role).replace("_", " ") + (i ? ` ${i + 1}` : "")))}
+              {team.find((a) => a.role === "staff") && show(team.find((a) => a.role === "staff"), "Your client coordinator")}
+              {others.filter((a) => a.role !== "staff").map((a, i) => show(a, String(a.role).replace("_", " ") + (i ? ` ${i + 1}` : "")))}
             </>
           );
         })()}

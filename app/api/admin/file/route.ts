@@ -112,34 +112,51 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  if (action === "assign") {
+  if (action === "assign" || action === "unassign") {
     if (!["staff", "admin"].includes(me.role))
-      return NextResponse.json({ error: "Only the office can assign files" }, { status: 403 });
+      return NextResponse.json({ error: "Only the office can change who is on a file" }, { status: 403 });
+    const role = String(payload?.role ?? "agent");
+    if (!["agent", "loan_officer", "staff", "title", "inspector", "other"].includes(role))
+      return NextResponse.json({ error: "Unknown role" }, { status: 400 });
+    const LABEL: Record<string, string> = { agent: "agent", loan_officer: "loan officer", staff: "client coordinator", title: "title contact", inspector: "inspector", other: "professional" };
 
-    await admin.from("assignments")
-      .update({ released_at: new Date().toISOString() })
-      .eq("file_id", fileId).eq("role", payload.role).is("released_at", null);
+    const { data: cur } = await admin.from("assignments")
+      .select("id, professional_id, profiles:professional_id (first_name, last_name)")
+      .eq("file_id", fileId).eq("role", role).is("released_at", null);
+    const curFull = (c: any) => `${c?.profiles?.first_name ?? ""} ${c?.profiles?.last_name ?? ""}`.trim();
 
-    const { error } = await admin.from("assignments").insert({
-      file_id: fileId, professional_id: payload.professionalId,
-      role: payload.role ?? "agent", is_primary: true,
-    });
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (action === "unassign") {
+      await admin.from("assignments").update({ released_at: new Date().toISOString() }).eq("file_id", fileId).eq("role", role).is("released_at", null);
+      await logEvent({ fileId, profileId: user.id, actor: "professional", type: "assignment.removed", payload: { role, professional: curFull(cur?.[0]) } });
+      return NextResponse.json({ ok: true });
+    }
+
+    const sameAgain = (cur ?? []).some((c: any) => c.professional_id === payload.professionalId);
+    if (!sameAgain) {
+      await admin.from("assignments").update({ released_at: new Date().toISOString() }).eq("file_id", fileId).eq("role", role).is("released_at", null);
+      const { error } = await admin.from("assignments").insert({ file_id: fileId, professional_id: payload.professionalId, role, is_primary: true });
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    }
 
     const { data: pro } = await admin
       .from("profiles").select("first_name, last_name, phone, email, company, license_number")
       .eq("id", payload.professionalId).single();
-
-    const isLO = payload.role === "loan_officer";
     const full = `${pro?.first_name} ${pro?.last_name ?? ""}`.trim();
-    const intro = `${full} is now your ${isLO ? "loan officer" : payload.role === "agent" ? "agent" : String(payload.role ?? "agent").replace("_", " ")}` +
-      `${pro?.company ? ` at ${pro.company}` : ""}${isLO && pro?.license_number ? ` (NMLS ${pro.license_number})` : ""}. ` +
-      `${isLO ? "They'll walk you through your pre-approval. " : ""}` +
-      `${pro?.phone ? `Reach them at ${pro.phone}` : ""}${pro?.phone && pro?.email ? " or " : ""}${pro?.email ?? ""}.`;
-    await admin.from("messages").insert({ file_id: fileId, author_kind: "professional", author_id: user.id, body: intro });
-    await notify("team_message", fileId, { body: intro, author: await name() });
-    await logEvent({ fileId, profileId: user.id, actor: "professional", type: "assignment.created",
-      payload: { role: payload.role, professional: `${pro?.first_name} ${pro?.last_name ?? ""}`.trim() } });
+    const prev = !sameAgain && cur?.length ? curFull(cur[0]) : "";
+    const isLO = role === "loan_officer";
+    const contact = `${pro?.phone ? `Reach them at ${pro.phone}` : ""}${pro?.phone && pro?.email ? " or " : ""}${pro?.email ?? ""}.`;
+    const intro = sameAgain
+      ? `A reminder: ${full} is your ${LABEL[role]}${pro?.company ? ` at ${pro.company}` : ""}. ${contact}`
+      : `${full} is now your ${LABEL[role]}${prev ? `, taking over from ${prev}` : ""}` +
+        `${pro?.company ? ` at ${pro.company}` : ""}${isLO && pro?.license_number ? ` (NMLS ${pro.license_number})` : ""}. ` +
+        `${isLO ? "They'll walk you through your pre-approval. " : ""}${contact}`;
+
+    if (payload.notifyClient !== false) {
+      await admin.from("messages").insert({ file_id: fileId, author_kind: "professional", author_id: user.id, body: intro });
+      await notify("team_message", fileId, { body: intro, author: await name() });
+    }
+    await logEvent({ fileId, profileId: user.id, actor: "professional", type: sameAgain ? "assignment.reintroduced" : prev ? "assignment.changed" : "assignment.created",
+      payload: { role, professional: full, replaced: prev || undefined, introduced: payload.notifyClient !== false } });
     return NextResponse.json({ ok: true });
   }
 

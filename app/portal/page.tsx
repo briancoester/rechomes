@@ -74,7 +74,7 @@ export default async function Portal() {
           openTask: (openTasks ?? []).find((t: any) => t.file_id === f.id)?.label ?? null,
         });
         const mine = (pros ?? []).filter((p: any) => p.file_id === f.id);
-        const who = (mine.find((p: any) => p.role === "agent") ?? mine.find((p: any) => p.role !== "loan_officer") ?? mine[0])?.profiles?.first_name;
+        const who = (mine.find((p: any) => p.role === "agent") ?? mine.find((p: any) => !["loan_officer", "staff"].includes(p.role)) ?? mine[0])?.profiles?.first_name;
         const opened = new Date(f.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
         return (
           <div key={f.id} className="filecard" data-j={f.journey} style={{ display: "block" }}>

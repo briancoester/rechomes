@@ -12,6 +12,7 @@ import JumpNav from "@/components/JumpNav";
 import AdminTours from "@/components/AdminTours";
 import AdminOffers, { type Offer } from "@/components/AdminOffers";
 import StageTracker from "@/components/StageTracker";
+import FileTeam, { type Person } from "@/components/FileTeam";
 import FileLog, { type LogEntry } from "@/components/FileLog";
 import TourPicker from "@/components/TourPicker";
 import { authorNames } from "@/lib/authors";
@@ -38,9 +39,9 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
     supabase.from("reports").select("low_value, high_value, narrative, delivered_at")
       .eq("file_id", params.id).not("delivered_at", "is", null)
       .order("delivered_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone, company)")
+    supabase.from("assignments").select("role, professional_id, profiles:professional_id (first_name, last_name, phone, email, company)")
       .eq("file_id", params.id).is("released_at", null),
-    supabase.from("profiles").select("id, first_name, last_name, role, company")
+    supabase.from("profiles").select("id, first_name, last_name, role, company, phone, email").eq("active", true)
       .in("role", ["agent", "loan_officer", "staff", "admin"]).order("first_name"),
     supabase.from("events").select("type, payload, created_at, actor_kind")
       .eq("file_id", params.id).order("created_at", { ascending: false }).limit(25),
@@ -61,6 +62,10 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   const d = f.data ?? {};
   const names = await authorNames([...(messages.data ?? []).map((m: any) => m.author_id), ...(notes.data ?? []).map((n: any) => n.author_id)]);
   const clientFirst = owner?.first_name && owner.first_name !== "Friend" ? owner.first_name : "the client";
+  const toPerson = (p: any, id: string): Person => ({ id, name: [p?.first_name, p?.last_name].filter((x: string) => x && x !== "Friend").join(" ") || p?.email || "Unnamed", role: p?.role ?? "", company: p?.company, phone: p?.phone ? displayPhone(p.phone) : null, email: p?.email });
+  const people: Person[] = (pros.data ?? []).map((p: any) => toPerson(p, p.id));
+  const current: Record<string, Person> = {};
+  for (const a of (assignment.data ?? []) as any[]) if (["agent", "loan_officer", "staff"].includes(a.role) && !current[a.role]) current[a.role] = toPerson(a.profiles, a.professional_id);
   const logEntries: LogEntry[] = [
     ...(messages.data ?? []).map((m: any): LogEntry => ({
       id: "m" + m.id, at: m.created_at, body: m.body,
@@ -123,7 +128,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           { id: "profile", label: "Fill out profile" },
           { id: "stage", label: "Stage" },
           { id: "status", label: "Status" },
-          { id: "assign", label: "Assign" },
+          { id: "assign", label: "Team" },
           { id: "addtask", label: "Add task" },
           ...(["sell", "listing"].includes(f.journey) ? [{ id: "report", label: f.journey === "listing" ? "Rent analysis" : "Value report" }] : []),
           ...(["buy", "rent"].includes(f.journey) ? [{ id: "tours", label: "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
@@ -141,12 +146,13 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         )}
       </div>
 
+      <FileTeam fileId={f.id} journeyKey={f.journey} current={current as any} people={people} />
+
       <AdminFilePanel
         fileId={f.id}
         journeyKey={f.journey}
         stages={J.stages}
         stageIndex={f.stage_index}
-        pros={(pros.data ?? []) as any}
         status={f.status}
         snoozedUntil={f.snoozed_until ?? null}
         fileNumber={f.file_number}
