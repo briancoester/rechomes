@@ -23,7 +23,7 @@ export type Mail = { to: string; subject: string; text: string; html?: string; r
 type Ctx = {
   fileId: string; number: string; journeyKey: string; goal: string;
   owner: { id: string; first_name: string | null; last_name: string | null; email: string; notify_email: boolean; phone: string | null; sms_consent: boolean };
-  team: string[]; data: Record<string, any>;
+  team: string[]; data: Record<string, any>; searchLink: string | null;
 };
 
 export const hi = (n?: string | null) => (n && n !== "Friend" ? n : "there");
@@ -54,7 +54,7 @@ export async function deliver(kind: string, fileId: string | null, m: Mail, thro
 
 async function load(fileId: string): Promise<Ctx | null> {
   const db = supabaseAdmin();
-  const { data: f } = await db.from("files").select("id, file_number, journey, owner_id, data").eq("id", fileId).single();
+  const { data: f } = await db.from("files").select("id, file_number, journey, owner_id, data, search_link").eq("id", fileId).single();
   if (!f) return null;
   const { data: owner } = await db.from("profiles")
     .select("id, first_name, last_name, email, notify_email, phone, sms_consent").eq("id", f.owner_id).single();
@@ -70,7 +70,7 @@ async function load(fileId: string): Promise<Ctx | null> {
   ]));
   return {
     fileId, number: f.file_number, journeyKey: f.journey, goal: journey(f.journey).label,
-    owner: owner as Ctx["owner"], team, data: (f as any).data ?? {},
+    owner: owner as Ctx["owner"], team, data: (f as any).data ?? {}, searchLink: ["buy", "rent"].includes(f.journey) ? (f as any).search_link ?? null : null,
   };
 }
 
@@ -98,7 +98,7 @@ const adminUrl = (c: Ctx) => `${site()}/admin/file/${c.fileId}`;
 
 const toClient = (c: Ctx, kind: string, subject: string, spec: Spec, throttle = 0, optional = false, replyTo?: string) => {
   if (optional && !c.owner.notify_email) return Promise.resolve();
-  const { html, text } = renderEmail({ services: true, ...spec });
+  const { html, text } = renderEmail({ services: true, ...(kind !== "search_link" && c.searchLink ? { searchLink: c.searchLink } : {}), ...spec });
   return deliver(kind, c.fileId, { to: c.owner.email, subject, text, html, replyTo }, throttle);
 };
 

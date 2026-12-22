@@ -34,7 +34,7 @@ export default async function DripPage({ searchParams }: { searchParams: { j?: s
         {DRIP_JOURNEYS.map((k) => <Link key={k} href={`/admin/drip?j=${k}`} className={k === j ? "on" : ""}>{NAMES[k]}</Link>)}
       </nav>
       {DRIP[j].map((m, i) => {
-        const mail = buildDrip({ journeyKey: j, step: i, fileId: "00000000-0000-0000-0000-000000000000", ownerId: me.id, first: "Alex", voice: prof as any });
+        const mail = buildDrip({ journeyKey: j, step: i, fileId: "00000000-0000-0000-0000-000000000000", ownerId: me.id, first: "Alex", voice: prof as any, searchLink: "https://matrix.brightmls.com/Matrix/Public/Portal.aspx?ID=sample" });
         return (
           <details key={i} className="card">
             <summary><b>Day {DRIP_DAYS[i]}</b> · {mail.subject} <span className="tag">{at(i + 1)} sent, {at(i)} next</span></summary>

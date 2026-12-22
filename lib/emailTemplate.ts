@@ -30,6 +30,7 @@ export type Spec = {
   stepsTitle?: string;
   steps?: string[];
   cta?: { label: string; url: string };
+  searchLink?: string | null;   // the client's live MLS search (buy and rent emails)
   services?: boolean;       // the Buy / Sell / Rent / Finance strip (client emails)
   audience?: "client" | "team";
   /** Marketing / education emails: the assigned professional's card, unsubscribe link and mailing address. */
@@ -125,6 +126,12 @@ export function renderEmail(s: Spec): { html: string; text: string } {
       </td></tr></table>
     <p style="margin:12px 0 0;font-family:${SANS};font-size:12px;color:${C.muted};word-break:break-all;">Button not working? Paste this link into your browser:<br><a href="${esc(s.cta.url)}" style="color:${C.harbor};">${esc(s.cta.url)}</a></p>`);
 
+  if (s.searchLink)
+    body.push(`
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:18px 0 4px;border:1px solid ${C.line ?? "#dfe3e8"};border-radius:10px;"><tr><td style="padding:12px 16px;font-family:${SANS};font-size:14px;line-height:1.5;color:${C.ink};">
+      <b>Your live search</b><br>New listings show up on their own. <a href="${esc(s.searchLink)}" style="color:${C.harbor};font-weight:bold;">See rentals and homes that match &rarr;</a>
+    </td></tr></table>`);
+
   if (s.agent) {
     const a = s.agent;
     const nm = a.url ? `<a href="${esc(a.url)}" style="color:${C.ink};text-decoration:none;">${esc(a.name)}</a>` : esc(a.name);
@@ -181,6 +188,7 @@ export function renderEmail(s: Spec): { html: string; text: string } {
   if (s.facts?.length) t.push(...s.facts.map(([k, v]) => `${k}: ${v}`), "");
   if (s.steps?.length) t.push((s.stepsTitle ?? "What happens next") + ":", ...s.steps.map((x, i) => `  ${i + 1}. ${x}`), "");
   if (s.cta) t.push(`${s.cta.label}: ${s.cta.url}`, "");
+  if (s.searchLink) t.push(`Your live search (new listings show up on their own): ${s.searchLink}`, "");
   if (s.agent) t.push("--", [s.agent.name, s.agent.title, s.agent.phone, s.agent.email, s.agent.url].filter(Boolean).join(" | "), "");
   if (s.services && !team) t.push("Buy. Sell. Rent. Finance. All in one place: " + site(), "");
   t.push("Real Estate Connection", "Equal Housing Opportunity");

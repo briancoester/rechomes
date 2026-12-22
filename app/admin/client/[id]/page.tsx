@@ -1,3 +1,4 @@
+import AdminSearchLink from "@/components/AdminSearchLink";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -14,7 +15,7 @@ export default async function ClientPage({ params }: { params: { id: string } })
   const supabase = supabaseServer();
   const [{ data: c }, { data: files }] = await Promise.all([
     supabase.from("profiles").select("id, first_name, last_name, email, phone, sms_consent, role").eq("id", params.id).maybeSingle(),
-    supabase.from("files").select("id, file_number, journey, stage_index, steps_done, status, data, created_at, assignments!left (released_at, profiles:professional_id (first_name, last_name))")
+    supabase.from("files").select("id, file_number, journey, stage_index, steps_done, status, data, created_at, search_link, search_link_shared_at, assignments!left (released_at, profiles:professional_id (first_name, last_name))")
       .eq("owner_id", params.id).order("created_at", { ascending: false }),
   ]);
   if (!c || c.role !== "client") notFound();
@@ -54,6 +55,12 @@ export default async function ClientPage({ params }: { params: { id: string } })
                 <Link className="btn ghost sm" href={`/start/${f.journey}?file=${f.id}&back=${back}`}>{incomplete ? `Fill out for ${c.first_name}` : "Edit her answers"}</Link>
               </div>
             </div>
+            {["buy", "rent"].includes(f.journey) && f.status !== "lost" && (
+              <details open={!!f.search_link} style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
+                <summary style={{ cursor: "pointer", fontWeight: 600 }}>MLS search link{f.search_link ? " ✓" : ""}</summary>
+                <div style={{ marginTop: 10 }}><AdminSearchLink fileId={f.id} link={f.search_link ?? null} sharedAt={f.search_link_shared_at ?? null} clientName={c.first_name || "the client"} rent={f.journey === "rent"} /></div>
+              </details>
+            )}
             {incomplete && <span className="muted small">Profile {Math.round((f.steps_done / J.steps.length) * 100)}% complete</span>}
           </div>
         );

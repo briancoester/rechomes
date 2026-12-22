@@ -32,7 +32,7 @@ export async function seriesVoice(fileId: string, journeyKey: string): Promise<P
 }
 
 /** Build one email (used for sending, the admin preview and test sends). */
-export function buildDrip(args: { journeyKey: string; step: number; fileId: string; ownerId: string; first?: string | null; voice: Person | null; to?: string }) {
+export function buildDrip(args: { journeyKey: string; step: number; fileId: string; ownerId: string; first?: string | null; voice: Person | null; to?: string; searchLink?: string | null }) {
   const m: DripEmail = DRIP[args.journeyKey][args.step];
   const first = hi(args.first);
   const agentFirst = args.voice?.first_name && args.voice.first_name !== "Friend" ? args.voice.first_name : "your agent";
@@ -49,6 +49,7 @@ export function buildDrip(args: { journeyKey: string; step: number; fileId: stri
     paragraphs: m.b.map((x) => fill(x, v)),
     list: m.l ? { title: m.l.t, items: m.l.i.map((x) => fill(x, v)) } : undefined,
     cta: { label: fill(m.c, v), url: target[m.to] },
+    searchLink: ["buy", "rent"].includes(args.journeyKey) ? args.searchLink ?? null : null,
     agent: args.voice && name ? {
       name, title: args.voice.role === "loan_officer" ? "Loan officer" : "Real estate agent", tagline: args.voice.tagline,
       phone: args.voice.public_phone ? phoneDisplay(args.voice.public_phone) : null, email: args.voice.public_email || args.voice.email,
@@ -76,7 +77,7 @@ export async function dripDue(): Promise<number> {
   const db = supabaseAdmin();
   const now = Date.now();
   const { data: rows } = await db.from("files")
-    .select("id, journey, owner_id, drip_step, drip_last_at, created_at, profiles:owner_id (first_name, email, notify_email, drip_opt_out)")
+    .select("id, journey, owner_id, drip_step, drip_last_at, created_at, search_link, profiles:owner_id (first_name, email, notify_email, drip_opt_out)")
     .eq("status", "active").lt("drip_step", DRIP_DAYS.length).limit(500);
   const sentToday = new Set<string>();
   let n = 0;
@@ -97,7 +98,7 @@ export async function dripDue(): Promise<number> {
     const { data: claimed } = await claim.select("id");
     if (!claimed?.length) continue;
     const voice = await seriesVoice(f.id, f.journey);
-    const mail = buildDrip({ journeyKey: f.journey, step, fileId: f.id, ownerId: f.owner_id, first: owner.first_name, voice });
+    const mail = buildDrip({ journeyKey: f.journey, step, fileId: f.id, ownerId: f.owner_id, first: owner.first_name, voice, searchLink: f.search_link ?? null });
     await deliver(`drip_${f.journey}_${step + 1}`, f.id, { to: owner.email, ...mail });
     await logEvent({ fileId: f.id, actor: "system", type: "file.drip_sent", payload: { journey: f.journey, step: step + 1 } });
     sentToday.add(f.owner_id);
