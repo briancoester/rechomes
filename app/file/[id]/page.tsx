@@ -240,7 +240,10 @@ export default async function FilePage({ params }: { params: { id: string } }) {
               {upcoming.map((t: any) => <li key={t.id}>{blockText(t.day, t.part)} <span className="tag">{t.status === "confirmed" ? "Confirmed" : "Waiting for your agent"}</span></li>)}
             </ul>
           )}
-          <Link className="btn" href={tourUrl} style={{ marginTop: 12 }}>{upcoming.length ? "Add or change tour blocks" : "Schedule a tour block"}</Link>
+          <div className="actions" style={{ marginTop: 12 }}>
+            {file.search_link && <a className="btn" href={file.search_link} target="_blank" rel="noopener noreferrer">{rentJ ? "Rentals to tour" : "Homes to tour"}</a>}
+            <Link className={file.search_link ? "btn ghost" : "btn"} href={tourUrl}>{upcoming.length ? "Add or change tour blocks" : "Schedule a tour block"}</Link>
+          </div>
           {getReady.length > 0 && (
             <>
               <div className="small" style={{ fontWeight: 700, marginTop: 18 }}>Getting ready, all at the same time</div>

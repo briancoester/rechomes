@@ -30,6 +30,7 @@ export type Spec = {
   stepsTitle?: string;
   steps?: string[];
   cta?: { label: string; url: string };
+  searchLinkLabel?: string;      // names the search button, e.g. "Homes to tour"
   searchLink?: string | null;   // the client's live MLS search (buy and rent emails)
   services?: boolean;       // the Buy / Sell / Rent / Finance strip (client emails)
   audience?: "client" | "team";
@@ -129,7 +130,7 @@ export function renderEmail(s: Spec): { html: string; text: string } {
   if (s.searchLink)
     body.push(`
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:18px 0 4px;border:1px solid ${C.line ?? "#dfe3e8"};border-radius:10px;"><tr><td style="padding:12px 16px;font-family:${SANS};font-size:14px;line-height:1.5;color:${C.ink};">
-      <b>Your live search</b><br>New listings show up on their own. <a href="${esc(s.searchLink)}" style="color:${C.harbor};font-weight:bold;">See rentals and homes that match &rarr;</a>
+      <b>${esc(s.searchLinkLabel ?? "Your live search")}</b><br>New listings show up on their own. <a href="${esc(s.searchLink)}" style="color:${C.harbor};font-weight:bold;">${s.searchLinkLabel ? "Open your search" : "See rentals and homes that match"} &rarr;</a>
     </td></tr></table>`);
 
   if (s.agent) {

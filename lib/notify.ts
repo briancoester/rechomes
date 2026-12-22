@@ -355,6 +355,7 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
             `We can see up to 10 ${rental ? "rentals" : "homes"} in a single day, listed by any agent. One team, every listing.`,
           ],
           cta: { label: "Click here to schedule a block", url: `${site()}/tours/${signTour(c.fileId)}` },
+          ...(c.searchLink ? { searchLinkLabel: rental ? "Rentals to tour" : "Homes to tour" } : {}),
         }, 0, true, office());
         break;
       }
