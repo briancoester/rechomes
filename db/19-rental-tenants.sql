@@ -13,3 +13,6 @@ create table if not exists lease_terms (
   lease_start date, lease_end date, renewal_date date, notes text, updated_at timestamptz not null default now()
 );
 alter table reports add column if not exists recommended_value numeric(14,2);
+
+-- Remembers which renewal date has already been reminded, so each one is emailed once. (Applied live as lease_renewal_reminded.)
+alter table lease_terms add column if not exists renewal_reminded_for date;

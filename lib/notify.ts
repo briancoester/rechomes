@@ -111,7 +111,7 @@ export type Kind =
   | "file_opened" | "intake_complete" | "document_uploaded_by_client" | "document_uploaded_by_team"
   | "client_message" | "team_message" | "stage_changed" | "appointment_confirmed"
   | "note_added" | "file_updated" | "file_lost" | "file_snoozed" | "snooze_ended"
-  | "docs_delivered" | "checkin" | "checkin_reply" | "tour_invite" | "tour_requested" | "tour_update" | "offer_received";
+  | "docs_delivered" | "checkin" | "checkin_reply" | "tour_invite" | "tour_requested" | "tour_update" | "offer_received" | "renewal_reminder";
 
 export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string; author?: string; step?: string; progress?: string; by?: string; offerId?: string } = {}) {
   try {
@@ -301,6 +301,23 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
         if (c.owner.sms_consent && c.owner.phone)
           await sendSms({ to: c.owner.phone, fileId: c.fileId, kind: "checkin",
             body: `Real Estate Connection: quick check-in on your ${c.goal.toLowerCase()}. Tap to update or snooze 90 days: ${link} Reply STOP to opt out.` });
+        break;
+      }
+
+      case "renewal_reminder": {
+        const day = offerDay(extra.title ?? null);
+        const { data: lt } = await supabaseAdmin().from("lease_terms").select("monthly_rent").eq("file_id", c.fileId).maybeSingle();
+        const facts: [string, string][] = [["Renewal date", day], ["Days away", extra.progress ?? ""], ...(lt?.monthly_rent != null ? [["Current rent", usd(Number(lt.monthly_rent))] as [string, string]] : []), ["File", c.number]];
+        await toClient(c, kind, `Your lease renewal is coming up (${c.number})`, {
+          preheader: `Your tenant's lease renews on ${day}.`, eyebrow: "Lease renewal", headline: "Your lease renewal is about 60 days away.",
+          greeting, paragraphs: [`Your tenant's lease is set to renew on ${day}. This is a good time to decide whether to renew, adjust the rent, or re-list the property.`, "Reply to this email or message your team in the portal and we'll walk you through the options."],
+          facts, cta: { label: "Open your file", url: fileUrl(c) },
+        }, 0, true, office());
+        await toTeam(c, kind, `Lease renewal in ${extra.progress} days: ${c.number} (${who})`, {
+          preheader: `${c.number} renews on ${day}.`, eyebrow: "Lease renewal", headline: `${c.number} renews in ${extra.progress} days`,
+          paragraphs: ["The owner has been sent a reminder. Reach out about renewing, a rent change or re-listing."],
+          facts: [["Owner", who], ...facts],
+        });
         break;
       }
 
