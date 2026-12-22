@@ -18,6 +18,8 @@ const label = (r: string) => ROLES.find((x) => x.v === r)?.l ?? r;
 export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
   { members: Member[]; meId: string; ownerEmail: string; staffUrl: string }) {
   const router = useRouter();
+  const [editId, setEditId] = useState<string | null>(null);
+  const [nm, setNm] = useState({ firstName: "", lastName: "" });
   const [f, setF] = useState({ firstName: "", lastName: "", email: "", role: "agent", title: "", license: "", company: "", phone: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -120,6 +122,19 @@ export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
                   <b>{name}</b>{isOwner && " · Owner"}{isMe && " · You"}{!m.active && " · Deactivated"}
                   <div className="muted small">{m.email}{m.company ? ` · ${m.company}` : ""}{m.title ? ` · ${m.title}` : ""}{m.license_number ? ` · ${m.role === "loan_officer" ? "NMLS" : "Lic."} ${m.license_number}` : ""}</div>
                   <a className="small" href={`/admin/profile?for=${m.id}`}>Edit agent page</a>
+                  {" · "}<button type="button" className="linkbtn small" onClick={() => { setEditId(editId === m.id ? null : m.id); setNm({ firstName: m.first_name ?? "", lastName: m.last_name ?? "" }); }}>Edit name</button>
+                  {editId === m.id && (
+                    <div className="stack" style={{ marginTop: 8 }}>
+                      <div className="row">
+                        <label className="f">First name<input value={nm.firstName} onChange={(e) => setNm({ ...nm, firstName: e.target.value })} /></label>
+                        <label className="f">Last name<input value={nm.lastName} onChange={(e) => setNm({ ...nm, lastName: e.target.value })} /></label>
+                      </div>
+                      <div className="actions">
+                        <button type="button" className="btn sm" disabled={!nm.firstName.trim()} onClick={async () => { await patch(m.id, nm); setEditId(null); }}>Save name</button>
+                        <button type="button" className="btn ghost sm" onClick={() => setEditId(null)}>Cancel</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 {!isOwner && !isMe && (
                   <div className="actions">

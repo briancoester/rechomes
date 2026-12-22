@@ -98,6 +98,12 @@ export async function PATCH(req: Request) {
     if (![...ROLES, "client"].includes(body.role)) return NextResponse.json({ error: "Invalid role." }, { status: 400 });
     patch.role = body.role;
   }
+  if (body.firstName !== undefined) {
+    const fn = String(body.firstName).trim().slice(0, 60);
+    if (!fn) return NextResponse.json({ error: "Add a first name." }, { status: 400 });
+    patch.first_name = fn; patch.last_name = String(body.lastName ?? "").trim().slice(0, 60) || null;
+  }
+  if (body.company !== undefined) patch.company = String(body.company).trim().slice(0, 120) || null;
   if (body.active !== undefined) patch.active = !!body.active;
   if (body.title !== undefined) patch.title = String(body.title).trim() || null;
   if (body.license !== undefined) patch.license_number = String(body.license).trim() || null;

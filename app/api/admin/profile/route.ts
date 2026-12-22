@@ -19,6 +19,9 @@ export async function POST(req: Request) {
   const slug = String(body.slug ?? "").trim().toLowerCase();
   if (slug && !SLUG_RE.test(slug))
     return NextResponse.json({ error: "Your web address can use letters, numbers and dashes (3 to 40 characters)." }, { status: 400 });
+  const first = String(body.first_name ?? "").trim().slice(0, 60);
+  const last = String(body.last_name ?? "").trim().slice(0, 60);
+  if (body.first_name !== undefined && !first) return NextResponse.json({ error: "Add a first name." }, { status: 400 });
   const publish = !!body.public_profile;
   if (publish && !slug) return NextResponse.json({ error: "Add a web address before publishing." }, { status: 400 });
 
@@ -42,6 +45,7 @@ export async function POST(req: Request) {
   }
 
   const upd = {
+    ...(body.first_name !== undefined ? { first_name: first, last_name: last || null } : {}),
     slug: slug || null,
     public_profile: publish,
     title: String(body.title ?? "").trim().slice(0, 80) || null,

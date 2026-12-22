@@ -30,6 +30,7 @@ async function shrink(file: File): Promise<Blob> {
 export default function AgentProfileEditor({ p, site, photo }: { p: EditorProfile; site: string; photo: string | null }) {
   const router = useRouter();
   const [v, setV] = useState({
+    first_name: p.first_name ?? "", last_name: p.last_name ?? "",
     slug: p.slug ?? suggest(p), public_profile: p.public_profile, title: p.title ?? "", tagline: p.tagline ?? "", bio: p.bio ?? "",
     brokerage: p.brokerage ?? "Real Estate Connection", license_number: p.license_number ?? "",
     service_areas: p.service_areas.join(", "), specialties: p.specialties.join(", "), languages: p.languages.join(", "),
@@ -138,6 +139,10 @@ export default function AgentProfileEditor({ p, site, photo }: { p: EditorProfil
           </div>
           <span className="hint">Letters, numbers and dashes. Changing it later breaks links and QR codes already shared.</span>
         </label>
+        <div className="row">
+          <label className="f">First name<input value={v.first_name} onChange={(e) => set("first_name", e.target.value)} autoComplete="off" /></label>
+          <label className="f">Last name<input value={v.last_name} onChange={(e) => set("last_name", e.target.value)} autoComplete="off" /></label>
+        </div>
         <div className="row">
           <label className="f">Title<input value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="Broker, Realtor®" /></label>
           <label className="f">Years of experience <span className="hint">optional</span><input inputMode="numeric" value={v.years_experience} onChange={(e) => set("years_experience", e.target.value.replace(/\D/g, ""))} /></label>
