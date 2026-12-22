@@ -119,6 +119,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         )}
         <JumpNav items={[
           { id: "log", label: "Messages & notes", count: logEntries.length },
+          { id: "profile", label: "Fill out profile" },
           { id: "stage", label: "Stage" },
           { id: "status", label: "Status" },
           { id: "assign", label: "Assign" },
@@ -150,6 +151,16 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         fileNumber={f.file_number}
         canDelete={["staff", "admin"].includes(me.role)}
       />
+
+      <div className="card" id="profile" style={{ scrollMarginTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <b>{clientFirst}&apos;s profile: {Math.min(100, Math.round((f.steps_done / J.steps.length) * 100))}% complete</b>
+          <p className="muted small" style={{ margin: "2px 0 0" }}>Fill it out for {clientFirst} from a call or meeting, or fix their answers.</p>
+        </div>
+        <Link className="btn" href={`/start/${f.journey}?file=${f.id}&back=${encodeURIComponent(`/admin/file/${f.id}`)}`}>
+          {f.steps_done >= J.steps.length ? "Edit profile answers" : "Fill out profile"}
+        </Link>
+      </div>
 
       <div className="card" id="log" style={{ scrollMarginTop: 12 }}>
         <FileLog fileId={f.id} entries={logEntries} clientName={clientFirst} />
