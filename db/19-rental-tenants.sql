@@ -23,3 +23,6 @@ alter table service_requests
   add column if not exists requester_name text,
   add column if not exists requester_email text,
   add column if not exists requester_phone text;
+
+-- The MLS-generated search link for a buy or rent file (never changes; shared with the client). (Applied live as files_search_link.)
+alter table files add column if not exists search_link text, add column if not exists search_link_shared_at timestamptz;

@@ -34,7 +34,8 @@ export default function Thread({ fileId, messages }: { fileId: string; messages:
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.author_kind}`}>
             <span className="who">{m.author_kind === "client" ? "You" : m.author_kind === "professional" && m.name ? m.name : (WHO[m.author_kind] ?? "REC")}{m.created_at ? ` · ${stamp(m.created_at)}` : ""}</span>
-            {m.body}
+            {m.body.split(/(https:\/\/[^\s]+)/g).map((part, i) => /^https:\/\//.test(part)
+              ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline", wordBreak: "break-all" }}>{part}</a> : part)}
           </div>
         ))}
       </div>

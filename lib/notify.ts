@@ -111,7 +111,7 @@ export type Kind =
   | "file_opened" | "intake_complete" | "document_uploaded_by_client" | "document_uploaded_by_team"
   | "client_message" | "team_message" | "stage_changed" | "appointment_confirmed"
   | "note_added" | "file_updated" | "file_lost" | "file_snoozed" | "snooze_ended"
-  | "docs_delivered" | "checkin" | "checkin_reply" | "tour_invite" | "tour_requested" | "tour_update" | "offer_received" | "renewal_reminder";
+  | "docs_delivered" | "checkin" | "checkin_reply" | "tour_invite" | "tour_requested" | "tour_update" | "offer_received" | "renewal_reminder" | "search_link";
 
 export async function notify(kind: Kind, fileId: string, extra: { body?: string; names?: string[]; stage?: string; title?: string; author?: string; step?: string; progress?: string; by?: string; offerId?: string } = {}) {
   try {
@@ -301,6 +301,19 @@ export async function notify(kind: Kind, fileId: string, extra: { body?: string;
         if (c.owner.sms_consent && c.owner.phone)
           await sendSms({ to: c.owner.phone, fileId: c.fileId, kind: "checkin",
             body: `Real Estate Connection: quick check-in on your ${c.goal.toLowerCase()}. Tap to update or snooze 90 days: ${link} Reply STOP to opt out.` });
+        break;
+      }
+
+      case "search_link": {
+        const rentF = c.journeyKey === "rent";
+        await toClient(c, kind, `Your ${rentF ? "rental" : "home"} search is ready (${c.number})`, {
+          preheader: `Your saved ${rentF ? "rental" : "home"} search from the MLS.`, eyebrow: "Your search",
+          headline: `Your ${rentF ? "rental" : "home"} search is ready.`, greeting,
+          paragraphs: [`${extra.author ? `${extra.author} set up` : "Your team set up"} a live search straight from the MLS. It updates on its own as new ${rentF ? "rentals" : "homes"} hit the market, so save this email and come back whenever you like.`,
+            "See something you love? Message us in your portal and we'll set up the tour."],
+          cta: { label: `See ${rentF ? "rentals" : "homes"} now`, url: extra.body ?? fileUrl(c) },
+          facts: [["Your portal", fileUrl(c)]],
+        }, 0, false, office());
         break;
       }
 

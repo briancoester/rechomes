@@ -144,6 +144,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         { id: "documents", label: "Documents" },
         { id: "tasks", label: "To-do" },
         { id: "progress", label: "Progress" },
+        ...(file.search_link ? [{ id: "search", label: "Your search" }] : []),
         ...(tourable ? [{ id: "tours", label: "Home tours" }] : []),
         ...(file.journey === "listing" && (tenantRows.length > 0 || lease) ? [{ id: "tenant", label: "Tenant and lease" }] : []),
         ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
@@ -218,6 +219,15 @@ export default async function FilePage({ params }: { params: { id: string } }) {
               {lease.renewal_date && <><dt>Renewal date</dt><dd>{dateOnly(lease.renewal_date)}</dd></>}
             </dl>
           )}
+        </div>
+      )}
+
+      {file.search_link && ["buy", "rent"].includes(file.journey) && (
+        <div className="card" id="search" style={{ scrollMarginTop: 12 }}>
+          <h2>Your {rentJ ? "rental" : "home"} search</h2>
+          <p className="muted" style={{ marginTop: 6 }}>A live search straight from the MLS, built for you. It updates on its own as new {rentJ ? "rentals" : "homes"} hit the market.</p>
+          <a className="btn" href={file.search_link} target="_blank" rel="noopener noreferrer" style={{ marginTop: 12 }}>See {rentJ ? "rentals" : "homes"} now</a>
+          <p className="muted small" style={{ margin: "10px 0 0" }}>Found one you like? Message your agent and we&apos;ll set up the tour.</p>
         </div>
       )}
 

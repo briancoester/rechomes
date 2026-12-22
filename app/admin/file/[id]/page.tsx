@@ -14,6 +14,7 @@ import AdminOffers, { type Offer } from "@/components/AdminOffers";
 import StageTracker from "@/components/StageTracker";
 import { signTenant } from "@/lib/tenantToken";
 import { site } from "@/lib/notify";
+import AdminSearchLink from "@/components/AdminSearchLink";
 import AdminNewRequest from "@/components/AdminNewRequest";
 import AdminTenants, { type Tenant, type Lease } from "@/components/AdminTenants";
 import FileTeam, { type Person } from "@/components/FileTeam";
@@ -141,6 +142,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           { id: "assign", label: "Team" },
           { id: "addtask", label: "Add task" },
           ...(["sell", "listing"].includes(f.journey) ? [{ id: "report", label: f.journey === "listing" ? "Rental analysis" : "Value report" }] : []),
+          ...(["buy", "rent"].includes(f.journey) ? [{ id: "search", label: "MLS search link" }] : []),
           ...(["buy", "rent"].includes(f.journey) ? [{ id: "tours", label: needsTour ? "Tours · schedule" : "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
           ...(f.journey === "sell" ? [{ id: "offers", label: "Offers", count: offers.length }] : []),
           ...(f.journey === "listing" ? [{ id: "tenant", label: "Tenant and lease", count: (tn?.data ?? []).length }] : []),
@@ -185,6 +187,12 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
       <div className="card" id="log" style={{ scrollMarginTop: 12 }}>
         <FileLog fileId={f.id} entries={logEntries} clientName={clientFirst} />
       </div>
+
+      {["buy", "rent"].includes(f.journey) && (
+        <div className="card" id="search" style={{ scrollMarginTop: 12 }}>
+          <AdminSearchLink fileId={f.id} link={f.search_link ?? null} sharedAt={f.search_link_shared_at ?? null} clientName={clientFirst} rent={f.journey === "rent"} />
+        </div>
+      )}
 
       {["buy", "rent"].includes(f.journey) && (
         <div className="card" id="tours" style={{ scrollMarginTop: 12 }}>
