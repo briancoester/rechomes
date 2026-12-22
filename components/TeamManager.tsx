@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 export type Member = {
   id: string; email: string; first_name: string; last_name: string | null;
-  role: string; title: string | null; license_number: string | null; active: boolean;
+  role: string; title: string | null; license_number: string | null; company?: string | null; phone?: string | null; active: boolean;
 };
 
 const ROLES = [
@@ -18,7 +18,7 @@ const label = (r: string) => ROLES.find((x) => x.v === r)?.l ?? r;
 export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
   { members: Member[]; meId: string; ownerEmail: string; staffUrl: string }) {
   const router = useRouter();
-  const [f, setF] = useState({ firstName: "", lastName: "", email: "", role: "agent", title: "", license: "" });
+  const [f, setF] = useState({ firstName: "", lastName: "", email: "", role: "agent", title: "", license: "", company: "", phone: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ name: string; email: string; emailed: boolean } | null>(null);
@@ -35,7 +35,7 @@ export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
     setBusy(false);
     if (!res.ok) return setErr(j.error || "Something went wrong.");
     setDone({ name: f.firstName, email: f.email.trim().toLowerCase(), emailed: j.emailed });
-    setF({ firstName: "", lastName: "", email: "", role: "agent", title: "", license: "" });
+    setF({ firstName: "", lastName: "", email: "", role: "agent", title: "", license: "", company: "", phone: "" });
     router.refresh();
   }
 
@@ -78,9 +78,15 @@ export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
               {ROLES.map((r) => <option key={r.v} value={r.v}>{r.l} — {r.d}</option>)}
             </select>
           </label>
+          {f.role === "loan_officer" && (
+            <div className="row">
+              <label className="f">Lender / company<input value={f.company} onChange={(e) => set("company", e.target.value)} placeholder="Example Mortgage" /></label>
+              <label className="f">Phone<input inputMode="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} /></label>
+            </div>
+          )}
           <div className="row">
             <label className="f">Title <span className="hint">optional</span><input value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Buyer's agent" /></label>
-            <label className="f">License # <span className="hint">optional</span><input value={f.license} onChange={(e) => set("license", e.target.value)} /></label>
+            <label className="f">{f.role === "loan_officer" ? "NMLS #" : "License #"} <span className="hint">optional</span><input value={f.license} onChange={(e) => set("license", e.target.value)} /></label>
           </div>
           <p className="err">{err}</p>
           <button className="btn" disabled={busy}>{busy ? "Adding…" : "Add to team"}</button>
@@ -112,7 +118,7 @@ export default function TeamManager({ members, meId, ownerEmail, staffUrl }:
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                 <div>
                   <b>{name}</b>{isOwner && " · Owner"}{isMe && " · You"}{!m.active && " · Deactivated"}
-                  <div className="muted small">{m.email}{m.title ? ` · ${m.title}` : ""}{m.license_number ? ` · Lic. ${m.license_number}` : ""}</div>
+                  <div className="muted small">{m.email}{m.company ? ` · ${m.company}` : ""}{m.title ? ` · ${m.title}` : ""}{m.license_number ? ` · ${m.role === "loan_officer" ? "NMLS" : "Lic."} ${m.license_number}` : ""}</div>
                   <a className="small" href={`/admin/profile?for=${m.id}`}>Edit agent page</a>
                 </div>
                 {!isOwner && !isMe && (

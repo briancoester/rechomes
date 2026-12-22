@@ -38,9 +38,9 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
     supabase.from("reports").select("low_value, high_value, narrative, delivered_at")
       .eq("file_id", params.id).not("delivered_at", "is", null)
       .order("delivered_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone)")
+    supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone, company)")
       .eq("file_id", params.id).is("released_at", null),
-    supabase.from("profiles").select("id, first_name, last_name, role")
+    supabase.from("profiles").select("id, first_name, last_name, role, company")
       .in("role", ["agent", "loan_officer", "staff", "admin"]).order("first_name"),
     supabase.from("events").select("type, payload, created_at, actor_kind")
       .eq("file_id", params.id).order("created_at", { ascending: false }).limit(25),
@@ -108,8 +108,9 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         <p className="muted small">
           {(assignment.data ?? []).length
             ? (assignment.data ?? []).map((a: any) =>
-                `${a.profiles?.first_name} ${a.profiles?.last_name ?? ""} (${a.role.replace("_", " ")})`).join(" · ")
+                `${a.profiles?.first_name} ${a.profiles?.last_name ?? ""} (${a.role.replace("_", " ")}${a.profiles?.company ? `, ${a.profiles.company}` : ""})`).join(" · ")
             : "Nobody assigned yet"}
+          {["buy", "finance"].includes(f.journey) && !(assignment.data ?? []).some((a: any) => a.role === "loan_officer") && " · No loan officer yet (needed for pre-approval)"}
         </p>
         {f.status === "active" && f.next_checkin_at && (
           <p className="muted small">

@@ -11,7 +11,7 @@ export default async function TeamPage() {
   const me = await requireOwner();
   const { data } = await supabaseAdmin()
     .from("profiles")
-    .select("id, email, first_name, last_name, role, title, license_number, active")
+    .select("id, email, first_name, last_name, role, title, license_number, company, phone, active")
     .order("created_at", { ascending: true });
 
   const h = headers();

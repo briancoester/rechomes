@@ -127,15 +127,17 @@ export async function POST(req: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
     const { data: pro } = await admin
-      .from("profiles").select("first_name, last_name, phone, email")
+      .from("profiles").select("first_name, last_name, phone, email, company, license_number")
       .eq("id", payload.professionalId).single();
 
-    await admin.from("messages").insert({
-      file_id: fileId, author_kind: "professional", author_id: user.id,
-      body: `${pro?.first_name} ${pro?.last_name ?? ""} is now your ` +
-            `${payload.role === "loan_officer" ? "loan officer" : "agent"}. ` +
-            `${pro?.phone ? `Reach them at ${pro.phone}` : ""}${pro?.email ? ` or ${pro.email}` : ""}.`,
-    });
+    const isLO = payload.role === "loan_officer";
+    const full = `${pro?.first_name} ${pro?.last_name ?? ""}`.trim();
+    const intro = `${full} is now your ${isLO ? "loan officer" : payload.role === "agent" ? "agent" : String(payload.role ?? "agent").replace("_", " ")}` +
+      `${pro?.company ? ` at ${pro.company}` : ""}${isLO && pro?.license_number ? ` (NMLS ${pro.license_number})` : ""}. ` +
+      `${isLO ? "They'll walk you through your pre-approval. " : ""}` +
+      `${pro?.phone ? `Reach them at ${pro.phone}` : ""}${pro?.phone && pro?.email ? " or " : ""}${pro?.email ?? ""}.`;
+    await admin.from("messages").insert({ file_id: fileId, author_kind: "professional", author_id: user.id, body: intro });
+    await notify("team_message", fileId, { body: intro, author: await name() });
     await logEvent({ fileId, profileId: user.id, actor: "professional", type: "assignment.created",
       payload: { role: payload.role, professional: `${pro?.first_name} ${pro?.last_name ?? ""}`.trim() } });
     return NextResponse.json({ ok: true });

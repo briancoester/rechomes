@@ -36,7 +36,7 @@ export default async function Portal() {
         supabase.from("documents").select("file_id").in("file_id", ids).is("deleted_at", null),
         supabase.from("reports").select("file_id").in("file_id", ids).not("delivered_at", "is", null),
         supabase.from("tour_blocks").select("file_id, day, part, status").in("file_id", ids).in("status", ["requested", "confirmed"]).order("day"),
-        supabase.from("assignments").select("file_id, profiles:professional_id (first_name)").in("file_id", ids).is("released_at", null).eq("is_primary", true),
+        supabase.from("assignments").select("file_id, role, profiles:professional_id (first_name)").in("file_id", ids).is("released_at", null).eq("is_primary", true),
       ])
     : [none, none, none, none, none];
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
@@ -73,7 +73,8 @@ export default async function Portal() {
           docCount: (docRows ?? []).filter((r: any) => r.file_id === f.id).length,
           openTask: (openTasks ?? []).find((t: any) => t.file_id === f.id)?.label ?? null,
         });
-        const who = (pros ?? []).find((p: any) => p.file_id === f.id)?.profiles?.first_name;
+        const mine = (pros ?? []).filter((p: any) => p.file_id === f.id);
+        const who = (mine.find((p: any) => p.role === "agent") ?? mine.find((p: any) => p.role !== "loan_officer") ?? mine[0])?.profiles?.first_name;
         const opened = new Date(f.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
         return (
           <div key={f.id} className="filecard" data-j={f.journey} style={{ display: "block" }}>

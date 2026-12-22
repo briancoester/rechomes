@@ -41,8 +41,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       supabase.from("reports").select("low_value, high_value, narrative, delivered_at")
         .eq("file_id", params.id).not("delivered_at", "is", null)
         .order("delivered_at", { ascending: false }).limit(1).maybeSingle(),
-      supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone, email)")
-        .eq("file_id", params.id).is("released_at", null).eq("is_primary", true).maybeSingle(),
+      supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone, email, company, license_number)")
+        .eq("file_id", params.id).is("released_at", null).order("assigned_at" as any, { ascending: true }),
     ]);
 
   if (!file) notFound();
@@ -56,7 +56,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   const stage = Math.min(file.stage_index, J.stages.length - 1);
   const left = J.steps.length - file.steps_done;
   const openTask = (tasks ?? []).find((t: any) => !t.completed_at);
-  const pro: any = assignment?.profiles;
+  const team: any[] = (assignment as any[] | null) ?? [];
+  const pro: any = (team.find((a) => a.role === "agent") ?? team.find((a) => a.role !== "loan_officer") ?? team[0])?.profiles;
   const tourable = isTourJourney(file.journey) && file.status !== "lost" && file.status !== "won" && file.stage_index <= LAST_BUTTON_STAGE;
   const { data: blocksRaw } = tourable
     ? await supabase.from("tour_blocks").select("id, day, part, status").eq("file_id", params.id).in("status", ["requested", "confirmed"]).order("day", { ascending: true }).limit(10)
@@ -141,7 +142,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         { id: "progress", label: "Progress" },
         ...(tourable ? [{ id: "tours", label: "Home tours" }] : []),
         ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
-        { id: "team", label: file.journey === "finance" ? "Loan officer" : "Your agent" },
+        { id: "team", label: "Your team" },
         { id: "answers", label: "What you told us" },
       ]} />
 
@@ -231,12 +232,33 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       )}
 
       <div className="card" id="team" style={{ scrollMarginTop: 12 }}>
-        <h2>Your {file.journey === "finance" ? "loan officer" : "agent"}</h2>
-        <p className="muted" style={{ marginTop: 6 }}>
-          {pro
-            ? `${pro.first_name} ${pro.last_name ?? ""} · ${displayPhone(pro.phone)} · ${pro.email ?? ""}`
-            : "Being assigned now. We'll reach out with the introduction, usually the same business day."}
-        </p>
+        <h2>Your team</h2>
+        {(() => {
+          const show = (a: any, title: string) => {
+            const p = a?.profiles;
+            return (
+              <div style={{ marginTop: 10 }} key={title}>
+                <div className="muted small" style={{ textTransform: "uppercase", letterSpacing: ".05em", fontWeight: 700 }}>{title}</div>
+                {p ? (
+                  <p style={{ margin: "2px 0 0" }}>
+                    <b>{[p.first_name, p.last_name].filter(Boolean).join(" ")}</b>{p.company ? ` · ${p.company}` : ""}{a.role === "loan_officer" && p.license_number ? ` · NMLS ${p.license_number}` : ""}
+                    <br /><span className="muted">{[p.phone ? displayPhone(p.phone) : "", p.email ?? ""].filter(Boolean).join(" · ")}</span>
+                  </p>
+                ) : <p className="muted" style={{ margin: "2px 0 0" }}>Being assigned now. We'll reach out with the introduction, usually the same business day.</p>}
+              </div>
+            );
+          };
+          const agentA = team.find((a) => a.role === "agent") ?? team.find((a) => !["loan_officer"].includes(a.role));
+          const loA = team.find((a) => a.role === "loan_officer");
+          const others = team.filter((a) => a !== agentA && a !== loA);
+          return (
+            <>
+              {file.journey !== "finance" && show(agentA, "Your agent")}
+              {(file.journey === "buy" || file.journey === "finance" || loA) && show(loA, "Your loan officer")}
+              {others.map((a, i) => show(a, String(a.role).replace("_", " ") + (i ? ` ${i + 1}` : "")))}
+            </>
+          );
+        })()}
       </div>
 
       <details className="card" id="answers" style={{ scrollMarginTop: 12 }}>

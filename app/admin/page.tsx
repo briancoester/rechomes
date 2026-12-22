@@ -47,7 +47,9 @@ export default async function AdminHome() {
   const rows = (files ?? []).map((f: any): PipeRow & { _u: number } => {
     const J = JOURNEYS[f.journey];
     const owner: any = f.profiles;
-    const assigned = (f.assignments ?? []).find((a: any) => !a.released_at);
+    const live = (f.assignments ?? []).filter((a: any) => !a.released_at);
+    const assigned = live.find((a: any) => a.role === "agent") ?? live.find((a: any) => a.role !== "loan_officer");
+    const loA: any = live.find((a: any) => a.role === "loan_officer");
     const pro: any = assigned?.profiles;
     const m = byFile.get(f.id) ?? {};
     const flags: string[] = [];
@@ -64,7 +66,7 @@ export default async function AdminHome() {
       stageName: J.stages[Math.min(f.stage_index, J.stages.length - 1)][0], stages: J.stages as [string, string][], status: f.status,
       email: owner?.email ?? null, phone: owner?.phone ?? null, sms: !!owner?.sms_consent,
       agent: pro ? `${pro.first_name} ${pro.last_name ?? ""}`.trim() : null, flags, urgent,
-      agentId: assigned?.professional_id ?? null, clientId: f.owner_id, clientFiles: perClient.get(f.owner_id) ?? 1, profilePct: Math.min(100, Math.round((f.steps_done / J.steps.length) * 100)),
+      loanOfficer: loA?.profiles ? `${loA.profiles.first_name} ${loA.profiles.last_name ?? ""}`.trim() : null, agentId: assigned?.professional_id ?? null, clientId: f.owner_id, clientFiles: perClient.get(f.owner_id) ?? 1, profilePct: Math.min(100, Math.round((f.steps_done / J.steps.length) * 100)),
       wakes: f.status === "dormant" && f.snoozed_until ? new Date(f.snoozed_until).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null,
       lostReason: f.status === "lost" ? f.lost_reason ?? null : null, _u: (!assigned ? 100 : 0) + (flags.some((x) => x.startsWith("Client waiting")) ? 50 : 0) + (tourFiles.has(f.id) ? 20 : 0),
     };

@@ -34,6 +34,8 @@ export async function POST(req: Request) {
   const role = String(body.role ?? "");
   const title = String(body.title ?? "").trim() || null;
   const license = String(body.license ?? "").trim() || null;
+  const company = String(body.company ?? "").trim() || null;
+  const phone = String(body.phone ?? "").replace(/\D/g, "").slice(-10) || null;
 
   if (!firstName || !/^\S+@\S+\.\S+$/.test(email))
     return NextResponse.json({ error: "A first name and a valid email are required." }, { status: 400 });
@@ -56,7 +58,7 @@ export async function POST(req: Request) {
 
   // The service role may set role; the database's privilege guard lets it through.
   const { error: upErr } = await db.from("profiles").update({
-    first_name: firstName, last_name: lastName || null, role, title, license_number: license,
+    first_name: firstName, last_name: lastName || null, role, title, license_number: license, company, ...(phone ? { phone } : {}),
     active: true, invited_by: me.id,
   }).eq("id", id);
   if (upErr) return NextResponse.json({ error: upErr.message }, { status: 400 });
