@@ -69,7 +69,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   const rentJ = file.journey === "rent";
   const getReady: { label: string; note: string; done: boolean }[] = !tourable ? [] : rentJ ? [
     { label: "Review rentals and pick the ones to see", note: "Your agent sends matches. Tell us which you want to tour.", done: false },
-    { label: "Get your documents ready", note: "ID and proof of income speed up every application.", done: has("ID") && has("Proof of income") },
+    { label: "Get your documents ready", note: "Proof of income speeds up every application.", done: has("Proof of income") },
   ] : [
     { label: "Review homes for sale and pick the ones to see", note: "Your agent sends matches. Tell us which you want to tour.", done: false },
     { label: "Sign your buyer agent agreement", note: "A few days before your first showing, or that day.", done: has("Buyer agreement") },

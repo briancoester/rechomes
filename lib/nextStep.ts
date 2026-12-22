@@ -29,7 +29,7 @@ export function nextStepFor(i: NextStepInput): NextStep {
     let text: string;
     if (rentJ) {
       if (st <= 1) text = "Your next step: pick the days you're free to see rentals. Block a morning, afternoon or evening, and we can tour up to 10 places in a day, listed by any agent. Your agent will call to set the exact times.";
-      else if (st === 2) text = `${block}Your next step: find the one. Tour as many rentals as you like (add a block any time), and get your ID, proof of income and references ready so you can apply the same day you fall in love with a place.`;
+      else if (st === 2) text = `${block}Your next step: find the one. Tour as many rentals as you like (add a block any time), and get your proof of income and references ready so you can apply the same day you fall in love with a place.`;
       else text = `${block}Your next step: submit your application. Your agent will help you assemble a complete package so it's ready to approve. Still looking? You can add more tour blocks.`;
     } else {
       if (st <= 1) text = "Your next step: pick the days you're free to see homes. Block a morning, afternoon or evening, and we can tour up to 10 homes in a day, listed by any agent. Your agent will call to set the exact times.";
@@ -77,7 +77,7 @@ export function nextStepFor(i: NextStepInput): NextStep {
 
   if (J === "finance") {
     if (st <= 1) return { text: "Your next step: meet your loan officer. We'll match and introduce you, and they'll call to talk through your goal and your starting point.", ...msg };
-    if (st === 2) return { text: "Your next step: send your documents. Upload your ID, recent pay stubs and two months of bank statements so your loan officer can get you pre-approved.", ...docs };
+    if (st === 2) return { text: "Your next step: send your documents. Upload your recent pay stubs and two months of bank statements so your loan officer can get you pre-approved.", ...docs };
     if (st === 3) return { text: "Your next step: your pre-approval letter. Your loan officer is putting it together. Keep your documents current and answer any questions that come up.", ...docs };
     if (st === 4) return { text: "Your next step: choose your program. Your loan officer will review down-payment assistance and loan options with you. Message them with questions.", ...msg };
     if (st === 5) return { text: "Your next step: loan funded. Underwriting may ask for more documents, and a same-day reply keeps you on schedule.", ...docs };

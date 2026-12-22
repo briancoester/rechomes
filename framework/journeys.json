@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "journeys": {
     "sell": {
       "label": "Sell a home",
@@ -570,11 +570,6 @@
           "you"
         ],
         [
-          "ID",
-          "Driver's license or passport.",
-          "you"
-        ],
-        [
           "Offers and contracts",
           "Every offer written on your behalf.",
           "agent"
@@ -594,8 +589,7 @@
         "Schedule a home tour block",
         "Review homes for sale and pick the ones you want to see",
         "Sign your buyer agent agreement (a few days before your first showing, or that day)",
-        "Talk to a lender about pre-approval (it usually takes a few days to a few weeks)",
-        "Add your ID"
+        "Talk to a lender about pre-approval (it usually takes a few days to a few weeks)"
       ],
       "steps": [
         {
@@ -997,11 +991,6 @@
       ],
       "folders": [
         [
-          "ID",
-          "Driver's license or passport for each adult.",
-          "you"
-        ],
-        [
           "Proof of income",
           "Recent pay stubs, offer letter, or benefit award letter.",
           "you"
@@ -1040,7 +1029,6 @@
       "tasks": [
         "Schedule a rental tour block",
         "Review rentals and pick the ones you want to see",
-        "Add your ID",
         "Add recent proof of income",
         "List your last two addresses and landlords",
         "Tell us your earliest and latest move date"
@@ -1776,7 +1764,7 @@
         ],
         [
           "Documents",
-          "Income, assets, and ID collected"
+          "Income and assets collected"
         ],
         [
           "Pre-approval",
@@ -1812,11 +1800,6 @@
           "you"
         ],
         [
-          "ID",
-          "Driver's license or passport.",
-          "you"
-        ],
-        [
           "Program paperwork",
           "Down-payment assistance and grant applications.",
           "both"
@@ -1833,7 +1816,6 @@
         ]
       ],
       "tasks": [
-        "Add your ID",
         "Add your two most recent pay stubs",
         "Add two months of bank statements",
         "Book a call with your loan officer"
