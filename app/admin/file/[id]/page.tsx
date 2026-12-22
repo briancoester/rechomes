@@ -135,8 +135,8 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           </p>
         )}
         <JumpNav items={[
-          { id: "assign", label: "Team" },
           { id: "log", label: "Messages & notes", count: logEntries.length },
+          { id: "assign", label: "Team" },
           { id: "profile", label: "Fill out profile" },
           { id: "stage", label: "Stage" },
           { id: "status", label: "Status" },
@@ -159,11 +159,11 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         )}
       </div>
 
-      <FileTeam fileId={f.id} journeyKey={f.journey} current={current as any} people={people} />
-
       <div className="card" id="log" style={{ scrollMarginTop: 12 }}>
         <FileLog fileId={f.id} entries={logEntries} clientName={clientFirst} />
       </div>
+
+      <FileTeam fileId={f.id} journeyKey={f.journey} current={current as any} people={people} />
 
       {f.journey === "listing" && <AdminTenants fileId={f.id} tenants={(tn?.data ?? []) as Tenant[]} lease={(ls?.data ?? null) as Lease} requestLink={`${site()}/tenant/${signTenant(f.id)}`} />}
 

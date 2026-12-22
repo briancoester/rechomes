@@ -139,8 +139,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       )}
 
       <JumpNav items={[
-        { id: "team", label: "Your team" },
         { id: "messages", label: "Messages" },
+        { id: "team", label: "Your team" },
         ...(clientOffers.length ? [{ id: "offers", label: "Offers" }] : []),
         { id: "documents", label: "Documents" },
         { id: "tasks", label: "To-do" },
@@ -164,6 +164,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       </div>
 
+
+      <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={threadMsgs} /></div>
 
       <div className="card" id="team" style={{ scrollMarginTop: 12 }}>
         <h2>Your team</h2>
@@ -195,8 +197,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
           );
         })()}
       </div>
-
-      <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={threadMsgs} /></div>
 
       <BackToTop />
 
