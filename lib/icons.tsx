@@ -6,7 +6,7 @@ export const GOAL_TEXT: Record<Goal, { label: string; desc: string; accent: bool
   buy: { label: "Buy", desc: "Understand what you need to purchase your next home", accent: false,
     campaign: "My Home Buying Plan", promise: "Understand what you need to purchase your next home", cta: "Create My Buying Plan" },
   sell: { label: "Sell", desc: "Understand your property's value and potential net proceeds", accent: true,
-    campaign: "My Vestimate®", promise: "Understand your property's value and potential net proceeds", cta: "Get My Free Vestimate" },
+    campaign: "My Property Sale - Vestimate®", promise: "Understand your property's value and potential net proceeds", cta: "Get My Free Vestimate" },
   rent: { label: "Rent", desc: "Organize your rental search and move-in timeline", accent: false,
     campaign: "My Rental Plan", promise: "Organize your rental search and move-in timeline", cta: "Start My Rental Search" },
   finance: { label: "Finance", desc: "Understand your financing options and next steps", accent: true,
