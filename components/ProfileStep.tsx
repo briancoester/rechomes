@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import SmsConsent from "@/components/SmsConsent";
 import { SMS_TEXT, clearPendingSignup, phoneDigits, phoneOk, readPendingSignup } from "@/lib/consent";
 
-export default function ProfileStep({ dest, total }: { dest: string; total: number }) {
+export default function ProfileStep({ dest, total, smsAsked = false }: { dest: string; total: number; smsAsked?: boolean }) {
   const router = useRouter();
   const supabase = supabaseBrowser();
   const [v, setV] = useState({ first: "", last: "", phone: "", sms: true });
@@ -24,7 +24,8 @@ export default function ProfileStep({ dest, total }: { dest: string; total: numb
     const d = phoneDigits(x.phone);
     const phone = d.slice(-10) || null;
     const upd: Record<string, any> = { first_name: x.first.trim(), last_name: x.last.trim(), phone };
-    if (phone && x.sms) { upd.sms_consent = true; upd.sms_consent_at = new Date().toISOString(); upd.sms_consent_text = SMS_TEXT; }
+    if (phone && !smsAsked) upd.sms_asked_at = new Date().toISOString();   // asked once, Yes or No
+    if (phone && x.sms && !smsAsked) { upd.sms_consent = true; upd.sms_consent_at = new Date().toISOString(); upd.sms_consent_text = SMS_TEXT; }
     const { error } = await supabase.from("profiles").update(upd).eq("id", user.id);
     return error ? "We couldn't save that. Please try again." : "";
   }
@@ -78,7 +79,7 @@ export default function ProfileStep({ dest, total }: { dest: string; total: numb
           <input id="p_phone" ref={refs.phone} className={bad === "phone" ? "bad" : ""} type="tel" inputMode="tel" autoComplete="tel"
             placeholder="(301) 555-0123" value={v.phone} onChange={(e) => set("phone", formatPhoneInput(e.target.value))} />
         </label>
-        <SmsConsent value={v.sms} onChange={(sms) => set("sms", sms)} />
+        {!smsAsked && <SmsConsent value={v.sms} onChange={(sms) => set("sms", sms)} />}
         <p className="err" role="alert">{err}</p>
         <button className="btn" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
         <p className="fine">Your information stays private and is never sold.</p>

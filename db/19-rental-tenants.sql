@@ -26,3 +26,7 @@ alter table service_requests
 
 -- The MLS-generated search link for a buy or rent file (never changes; shared with the client). (Applied live as files_search_link.)
 alter table files add column if not exists search_link text, add column if not exists search_link_shared_at timestamptz;
+
+-- When we asked for text permission (a Yes or a No), so the question is only ever asked once. (Applied live as profiles_sms_asked.)
+alter table profiles add column if not exists sms_asked_at timestamptz;
+update profiles set sms_asked_at = coalesce(sms_consent_at, now()) where phone is not null and sms_asked_at is null;
