@@ -1,13 +1,13 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "journeys": {
     "sell": {
-      "label": "Sell a home",
+      "label": "Sell a property",
       "sub": "Value report, prep plan, listing",
       "stages": [
         [
-          "Home profile",
-          "Tell us about your home"
+          "Property profile",
+          "Tell us about your property"
         ],
         [
           "Value report",
@@ -15,10 +15,10 @@
         ],
         [
           "Listing consultation",
-          "Walk the home together and set your price and plan"
+          "Walk the property together and set your price and plan"
         ],
         [
-          "Prep the home",
+          "Prep the property",
           "Repairs, cleaning, staging and photos that sell"
         ],
         [
@@ -108,7 +108,7 @@
       ],
       "steps": [
         {
-          "title": "Which home are you selling?",
+          "title": "Which property are you selling?",
           "fields": [
             {
               "k": "street",
@@ -151,7 +151,7 @@
           "fields": [
             {
               "k": "_type",
-              "l": "Type of home",
+              "l": "Type of property",
               "t": "head"
             },
             {
@@ -170,9 +170,251 @@
               "req": 1
             },
             {
+              "k": "_land",
+              "l": "About the land",
+              "t": "head",
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "acres",
+              "l": "How much acreage?",
+              "t": "select",
+              "o": [
+                "Under 0.25 acre",
+                "0.25 – 0.5 acre",
+                "0.5 – 1 acre",
+                "1 – 2 acres",
+                "2 – 5 acres",
+                "5 – 10 acres",
+                "10 – 25 acres",
+                "25 – 50 acres",
+                "50 – 100 acres",
+                "100+ acres",
+                "Not sure"
+              ],
+              "req": 1,
+              "half": 1,
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "acresExact",
+              "l": "Exact acres, if you know",
+              "t": "text",
+              "hint": "Optional",
+              "half": 1,
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "landType",
+              "l": "What type of land is it?",
+              "t": "select",
+              "o": [
+                "Residential lot",
+                "Farm or agricultural",
+                "Wooded or timber",
+                "Waterfront",
+                "Recreational or hunting",
+                "Commercial lot",
+                "Development or subdivision",
+                "Other"
+              ],
+              "req": 1,
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "terrain",
+              "l": "What is it like?",
+              "t": "multi",
+              "o": [
+                "Cleared",
+                "Wooded",
+                "Pasture or cropland",
+                "Flat",
+                "Rolling or hilly",
+                "Steep",
+                "Pond or stream",
+                "Waterfront"
+              ],
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "_landutil",
+              "l": "Water, sewer and utilities",
+              "t": "head",
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "perc",
+              "l": "Has it been perked?",
+              "t": "seg",
+              "o": [
+                "Yes, it passed",
+                "Yes, it failed",
+                "Not yet",
+                "Not sure"
+              ],
+              "req": 1,
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "water",
+              "l": "Water",
+              "t": "seg",
+              "o": [
+                "Public water at the lot",
+                "Well on site",
+                "Well needed",
+                "Not sure"
+              ],
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "sewer",
+              "l": "Sewer",
+              "t": "seg",
+              "o": [
+                "Public sewer at the lot",
+                "Septic installed",
+                "Septic design only",
+                "None yet",
+                "Not sure"
+              ],
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "utilities",
+              "l": "What utilities are at the property?",
+              "t": "multi",
+              "o": [
+                "Electric",
+                "Natural gas",
+                "Internet or fiber",
+                "Phone"
+              ],
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "_landaccess",
+              "l": "Access, zoning and survey",
+              "t": "head",
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "access",
+              "l": "Road access",
+              "t": "select",
+              "o": [
+                "Paved public road",
+                "Gravel or private road",
+                "Easement only",
+                "No road access",
+                "Not sure"
+              ],
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "zoning",
+              "l": "Zoning, if you know it",
+              "t": "text",
+              "hint": "Optional",
+              "half": 1,
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "survey",
+              "l": "Boundary survey",
+              "t": "select",
+              "o": [
+                "Recent survey",
+                "Older survey",
+                "No survey",
+                "Not sure"
+              ],
+              "half": 1,
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "structures",
+              "l": "Anything on the land now?",
+              "t": "multi",
+              "o": [
+                "Nothing",
+                "House to tear down",
+                "Barn or outbuildings",
+                "Well",
+                "Septic system",
+                "Foundation or slab"
+              ],
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "floodplain",
+              "l": "Flood zone or wetlands?",
+              "t": "seg",
+              "o": [
+                "No",
+                "Yes, part of it",
+                "Yes, most of it",
+                "Not sure"
+              ],
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
               "k": "_size",
               "l": "Size and layout",
-              "t": "head"
+              "t": "head",
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "beds",
@@ -187,7 +429,11 @@
                 "5",
                 "6+"
               ],
-              "half": 1
+              "half": 1,
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "baths",
@@ -203,7 +449,11 @@
                 "4",
                 "5+"
               ],
-              "half": 1
+              "half": 1,
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "sqft",
@@ -224,7 +474,11 @@
                 "25,000+",
                 "Not sure"
               ],
-              "half": 1
+              "half": 1,
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "year",
@@ -242,12 +496,20 @@
                 "2020 or newer",
                 "Not sure"
               ],
-              "half": 1
+              "half": 1,
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "_extras",
               "l": "Basement, parking and fees",
-              "t": "head"
+              "t": "head",
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "basement",
@@ -258,6 +520,10 @@
                 "Unfinished",
                 "Partly finished",
                 "Finished"
+              ],
+              "hideIf": [
+                "style",
+                "Land"
               ]
             },
             {
@@ -272,11 +538,24 @@
                 "3+ car garage",
                 "Assigned space"
               ],
-              "half": 1
+              "half": 1,
+              "hideIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "_fees",
+              "l": "Association fees",
+              "t": "head",
+              "showIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "hoa",
-              "l": "HOA or condo fee, per month",
+              "l": "HOA, condo or association fee, per month",
               "t": "select",
               "o": [
                 "None",
@@ -294,7 +573,7 @@
         },
         {
           "title": "How's the condition?",
-          "note": "This is what separates your as-is value from your as-repaired value.",
+          "note": "This separates your as-is value from your as-repaired value. For land, tell us what a buyer should know.",
           "fields": [
             {
               "k": "cond",
@@ -315,12 +594,20 @@
                 "Paint & walls",
                 "Exterior",
                 "Windows"
+              ],
+              "hideIf": [
+                "style",
+                "Land"
               ]
             },
             {
               "k": "_updates",
               "l": "Updates you've made",
-              "t": "head"
+              "t": "head",
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "updates",
@@ -338,6 +625,10 @@
                 "Deck or patio",
                 "New appliances",
                 "None of these"
+              ],
+              "hideIf": [
+                "style",
+                "Land"
               ]
             },
             {
@@ -349,12 +640,20 @@
                 "2–5 years",
                 "5–10 years",
                 "10+ years"
+              ],
+              "hideIf": [
+                "style",
+                "Land"
               ]
             },
             {
               "k": "_issues",
               "l": "Anything that needs fixing?",
-              "t": "head"
+              "t": "head",
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "issues",
@@ -372,6 +671,38 @@
                 "Windows or doors",
                 "Siding or exterior",
                 "Nothing that I know of"
+              ],
+              "hideIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "_landissues",
+              "l": "Anything that affects the land?",
+              "t": "head",
+              "showIf": [
+                "style",
+                "Land"
+              ]
+            },
+            {
+              "k": "landIssues",
+              "l": "What should a buyer know about?",
+              "t": "multi",
+              "o": [
+                "Wetlands or flood zone",
+                "Steep slopes",
+                "Easements or rights-of-way",
+                "Boundary questions",
+                "Dumping or debris",
+                "Failed perc test",
+                "No road access",
+                "Liens or back taxes"
+              ],
+              "showIf": [
+                "style",
+                "Land"
               ]
             },
             {
@@ -413,7 +744,7 @@
                 "Relocating",
                 "Life change",
                 "Investment property",
-                "Inherited home",
+                "Inherited property",
                 "Financial reasons",
                 "Other"
               ]
@@ -428,7 +759,11 @@
                 "Vacant",
                 "Short-term rental"
               ],
-              "req": 1
+              "req": 1,
+              "hideIf": [
+                "style",
+                "Land"
+              ]
             },
             {
               "k": "_money",
@@ -494,7 +829,7 @@
               "l": "After you sell, you'll",
               "t": "seg",
               "o": [
-                "Buy another home",
+                "Buy another property",
                 "Rent",
                 "Already have the next place",
                 "Undecided"

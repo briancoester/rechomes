@@ -8,7 +8,7 @@ export type FieldType =
 
 export type Field = {
   k: string; l: string; t?: FieldType; hint?: string; o?: string[];
-  rows?: string[]; req?: 1; half?: 1; step?: string; showIf?: [string, string];
+  rows?: string[]; req?: 1; half?: 1; step?: string; showIf?: [string, string]; hideIf?: [string, string];
 };
 export type Step = { title: string; note?: string; fields: Field[]; review?: boolean };
 export type Journey = {
@@ -35,7 +35,7 @@ export const hasValue = (v: unknown): boolean => {
 };
 
 export const visible = (f: Field, data: Record<string, any>): boolean =>
-  !f.showIf || data[f.showIf[0]] === f.showIf[1];
+  (!f.showIf || data[f.showIf[0]] === f.showIf[1]) && (!f.hideIf || data[f.hideIf[0]] !== f.hideIf[1]);
 
 /** Fields on a step that are required AND currently shown. */
 export const missingFields = (step: Step, data: Record<string, any>): Field[] =>

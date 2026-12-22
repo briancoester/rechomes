@@ -41,7 +41,7 @@ export async function sendEmail(args: { to: string; subject: string; text: strin
 }
 
 const GOALS: Record<string, string> = {
-  sell: "selling your home", buy: "buying a home", rent: "finding a rental",
+  sell: "selling your property", buy: "buying a home", rent: "finding a rental",
   listing: "listing your rental", finance: "your financing",
 };
 

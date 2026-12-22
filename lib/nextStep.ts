@@ -44,24 +44,24 @@ export function nextStepFor(i: NextStepInput): NextStep {
   if (sellish) {
     const rep = J === "listing" ? "comparable rental analysis" : "value report";
     if (st <= 1) return i.hasReport
-      ? { text: `Your next step: review your ${rep}, then message your agent to book your listing ${J === "listing" ? "agreement review" : "consultation"}. ${J === "listing" ? "You'll see what your unit should rent for." : "You'll see what your home is worth as-is and as-repaired."}`, href: `${file}#report`, label: "Review my report" }
-      : { text: `Your next step: receive your ${rep}. Your agent is preparing it right now${J === "listing" ? ", showing what your unit should rent for each month, with comparable rentals nearby" : ", with what your home is worth as-is and as-repaired"}. We'll email you the moment it's ready. Photos and documents you add now make it sharper.`, href: docs.href, label: "Add photos & documents" };
+      ? { text: `Your next step: review your ${rep}, then message your agent to book your listing ${J === "listing" ? "agreement review" : "consultation"}. ${J === "listing" ? "You'll see what your unit should rent for." : "You'll see what your property is worth as-is and as-repaired."}`, href: `${file}#report`, label: "Review my report" }
+      : { text: `Your next step: receive your ${rep}. Your agent is preparing it right now${J === "listing" ? ", showing what your unit should rent for each month, with comparable rentals nearby" : ", with what your property is worth as-is and as-repaired"}. We'll email you the moment it's ready. Photos and documents you add now make it sharper.`, href: docs.href, label: "Add photos & documents" };
     if (st === 2) return { text: J === "listing"
       ? "Your next step: sign your listing agreement. Your agent will walk you through the terms and exactly what we'll do for you, so your unit hits the market with a plan."
-      : "Your next step: your listing consultation. You and your agent will walk the home, review your value report and set your price, timing and plan to sell. Message your agent to pick a time.", ...msg };
+      : "Your next step: your listing consultation. You and your agent will walk the property, review your value report and set your price, timing and plan to sell. Message your agent to pick a time.", ...msg };
     if (st === 3) return { text: J === "listing"
       ? "Your next step: get your unit ready to shine. Your agent handles photos, the listing and showings. Add any floor plans, HOA and utility details you have."
-      : "Your next step: get the home ready to sell. Your agent will guide the repairs, cleaning, staging and photos that bring in stronger offers. Add quotes, receipts and photos here so it all stays in one place.", ...docs };
+      : "Your next step: get the property ready to sell. Your agent will guide the repairs, cleaning, staging and photos that bring in stronger offers. Add quotes, receipts and photos here so it all stays in one place.", ...docs };
     if (st === 4) return { text: J === "listing"
       ? "Your next step: choose your tenant. Your agent is screening applicants and will bring you the strongest ones to pick from."
-      : "Your next step: offers. Your home is live on the MLS and REC.Homes. Keep it show-ready, and your agent will share showing feedback and updates right here.", ...msg };
+      : "Your next step: offers. Your property is live on the MLS and REC.Homes. Keep it show-ready, and your agent will share showing feedback and updates right here.", ...msg };
     if (st === 5) return { text: J === "listing"
       ? "Your next step: sign the lease. Your agent will confirm when it's fully signed and the deposit is collected."
       : "Your next step: choose your offer. Your agent logs every offer here with its price and terms so you can compare them side by side. Message your agent with any questions before you decide.", href: J === "listing" ? msg.href : `${file}#offers`, label: J === "listing" ? msg.label : "See my offers" };
     if (st === 6) return { text: J === "listing"
       ? "Your next step: your tenant moves in. Your agent will help with the move-in walkthrough."
       : "Your next step: close. Your buyer's inspection, appraisal and loan approval happen over the next few weeks. Answer repair requests quickly and upload anything your agent asks for, and you'll hand over the keys.", ...docs };
-    return { text: J === "listing" ? "Your unit is occupied. Your agent will stay in touch about renewals." : "Your home is sold. Congratulations! Your closing documents are saved in your file.", href: null, label: null };
+    return { text: J === "listing" ? "Your unit is occupied. Your agent will stay in touch about renewals." : "Your property is sold. Congratulations! Your closing documents are saved in your file.", href: null, label: null };
   }
 
   if (J === "buy" || J === "rent") {
