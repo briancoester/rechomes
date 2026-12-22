@@ -32,7 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             {!me && <a className="loginlink" href="/#signin">Client login</a>}
             {me && (
-              <span style={{ display: "flex", gap: 4, alignItems: "center" }}>
+              <nav className="nav" aria-label="Main">
                 {isStaffRole(me.role) && (
                   <>
                     <Link className="linkbtn" href="/admin">Files</Link>
@@ -41,10 +41,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <Link className="linkbtn" href="/portal">My portal</Link>
                   </>
                 )}
-                <form action="/auth/signout" method="post" style={{ margin: 0 }}>
+                <form action="/auth/signout" method="post">
                   <button className="linkbtn" type="submit">Sign out</button>
                 </form>
-              </span>
+              </nav>
             )}
           </header>
           {children}

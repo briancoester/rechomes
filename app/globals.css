@@ -100,7 +100,10 @@ ol.miles li.now b{color:var(--harbor)} ol.miles li span{display:block;color:var(
 dl.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0;font-size:.92rem}
 dl.kv dt{color:var(--muted)} dl.kv dd{margin:0}
 .disclaim{font-size:.8rem;color:var(--muted);margin-top:10px}
-.linkbtn{background:none;border:0;color:var(--harbor);font:inherit;font-size:.92rem;font-weight:600;cursor:pointer;min-height:44px;padding:0 6px;text-decoration:none}
+.linkbtn{background:none;border:0;color:var(--harbor);font:inherit;font-size:.92rem;font-weight:600;line-height:1;cursor:pointer;min-height:44px;padding:0 8px;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.bar .nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:0 4px;margin:0}
+.bar .nav form{margin:0;display:flex}
+@media(max-width:640px){.bar{flex-wrap:wrap;row-gap:2px}.bar .nav{flex:1 1 100%;justify-content:space-between;border-top:1px solid var(--line);margin-top:6px}.bar .nav .linkbtn{padding:0 4px}}
 .linkbtn:disabled{color:var(--muted);cursor:default}
 
 .brand img{display:block;height:34px;width:auto;background:#fff;border-radius:8px;padding:3px 8px}
