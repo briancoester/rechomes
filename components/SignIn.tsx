@@ -289,9 +289,7 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
               value={me.phone} onChange={(e) => { setMe({ ...me, phone: formatPhoneInput(e.target.value) }); setErr((x) => ({ ...x, phone: "" })); }} />
             <span className="err" role="alert" style={{ display: "block" }}>{err.phone}</span>
           </label>
-          {phoneDigits(me.phone).length > 0 && (
-            <SmsConsent value={me.sms} onChange={(sms) => setMe({ ...me, sms })} />
-          )}
+          <SmsConsent value={me.sms} onChange={(sms) => setMe({ ...me, sms })} />
           <button className="btn" disabled={busy}>{busy ? "Sending code…" : "Email me a sign-in code"}</button>
           <p className="fine">
             We&apos;ll email you a code to confirm it&apos;s you. No password needed. {legal()}

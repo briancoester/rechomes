@@ -78,9 +78,7 @@ export default function ProfileStep({ dest, total }: { dest: string; total: numb
           <input id="p_phone" ref={refs.phone} className={bad === "phone" ? "bad" : ""} type="tel" inputMode="tel" autoComplete="tel"
             placeholder="(301) 555-0123" value={v.phone} onChange={(e) => set("phone", formatPhoneInput(e.target.value))} />
         </label>
-        {digits.length > 0 && (
-          <SmsConsent value={v.sms} onChange={(sms) => set("sms", sms)} />
-        )}
+        <SmsConsent value={v.sms} onChange={(sms) => set("sms", sms)} />
         <p className="err" role="alert">{err}</p>
         <button className="btn" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
         <p className="fine">Your information stays private and is never sold.</p>
