@@ -15,7 +15,7 @@ export type Metrics = {
 };
 
 type Tab = "mine" | "open" | "attention" | "unassigned" | "snoozed" | "won" | "lost" | "all";
-const TABS: [Tab, string][] = [["mine", "My files"], ["open", "Open"], ["attention", "Needs attention"], ["unassigned", "Unassigned"], ["snoozed", "Snoozed"], ["won", "Won"], ["lost", "Lost"], ["all", "All"]];
+const TABS: [Tab, string][] = [["mine", "My files"], ["open", "Open"], ["attention", "Needs attention"], ["unassigned", "Unassigned"], ["snoozed", "Snoozed"], ["won", "Closed"], ["lost", "Lost"], ["all", "All"]];
 type SortKey = "number" | "created" | "name" | "journey" | "stage" | "agent" | "updated";
 
 const DAY = 86_400_000;
@@ -79,7 +79,7 @@ export default function PipelineBoard({ rows, metrics, meId, canAssign }: { rows
         <Link href="/admin/requests" className={"kpi" + (metrics.newRequests ? " warn" : "")}><span>Service requests</span><b>{metrics.openRequests}</b><em>{metrics.newRequests ? `${metrics.newRequests} waiting for a quote` : "None waiting"}</em></Link>
         <div className="kpi static"><span>Tour blocks to answer</span><b>{metrics.tourWaiting}</b><em>Clients who asked for tours</em></div>
         <div className="kpi static"><span>First response time</span><b style={{ fontSize: "1.25rem" }}>{hours(metrics.responseHours)}</b><em>Average, files opened in the last 30 days</em></div>
-        <div className="kpi static"><span>Won, last 90 days</span><b>{metrics.won90}</b><em>Closed files</em></div>
+        <div className="kpi static"><span>Closed, last 90 days</span><b>{metrics.won90}</b><em>Closed files</em></div>
       </div>
 
       <div className="card" style={{ padding: "12px 14px" }}>
@@ -136,7 +136,7 @@ export default function PipelineBoard({ rows, metrics, meId, canAssign }: { rows
                     <td data-l="Stage">
                       {r.status === "dormant" ? <span><b>Snoozed</b><span className="sub">wakes {r.wakes}</span></span>
                         : r.status === "lost" ? <span><b>Lost</b><span className="sub">{r.lostReason ?? ""}</span></span>
-                        : r.status === "won" ? <b>Won</b>
+                        : r.status === "won" ? <b>Closed</b>
                         : <span className="stg"><b>{r.stageName}</b><span className="pbar" aria-hidden="true"><i style={{ width: `${Math.round(((r.stageIndex + 1) / r.stages.length) * 100)}%` }} /></span></span>}
                     </td>
                     <td data-l="Contact" className="contact">

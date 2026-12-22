@@ -59,7 +59,7 @@ export default async function AdminHome() {
     if (m.lastClient && (!m.lastPro || new Date(m.lastClient) > new Date(m.lastPro))) { const d = ago(m.lastClient); flags.push(d >= 2 ? `Client waiting ${d}d` : "Client waiting"); }
     if (tourFiles.has(f.id)) flags.push("Tour request");
     const rn = renewalBy.get(f.id);
-    if (rn && f.status === "active") { const d = Math.round((new Date(rn + "T12:00:00Z").getTime() - new Date(todayET + "T12:00:00Z").getTime()) / 86_400_000); if (d >= 0) flags.push(`Renewal in ${d}d`); }
+    if (rn && ["active", "won"].includes(f.status)) { const d = Math.round((new Date(rn + "T12:00:00Z").getTime() - new Date(todayET + "T12:00:00Z").getTime()) / 86_400_000); if (d >= 0) flags.push(`Renewal in ${d}d`); }
     if (f.steps_done < J.steps.length) flags.push(`Profile ${Math.round((f.steps_done / J.steps.length) * 100)}%`);
     if (ago(f.updated_at) >= 7) flags.push(`Quiet ${ago(f.updated_at)}d`);
     const urgent = !assigned || flags.some((x) => x.startsWith("Client waiting")) || ago(f.updated_at) >= 7 || tourFiles.has(f.id);

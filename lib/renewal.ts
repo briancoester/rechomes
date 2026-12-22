@@ -8,7 +8,7 @@ const todayET = () => new Date().toLocaleDateString("en-CA", { timeZone: "Americ
 export const daysUntil = (iso: string) => Math.round((new Date(iso + "T12:00:00Z").getTime() - new Date(todayET() + "T12:00:00Z").getTime()) / DAY);
 
 /**
- * Rental-property files: 60 days before a lease's renewal date, remind the owner and the team.
+ * Rental-property files, including occupied (closed) ones: 60 days before a lease's renewal date, remind the owner and the team.
  * Each renewal date is claimed before it is emailed (renewal_reminded_for), so a second run, or two at once,
  * never sends twice. Changing the renewal date later re-arms it.
  */
@@ -22,7 +22,7 @@ export async function renewalsDue(): Promise<number> {
   for (const l of due ?? []) {
     if (l.renewal_reminded_for === l.renewal_date) continue;
     const { data: f } = await db.from("files").select("id, owner_id, status").eq("id", l.file_id).single();
-    if (!f || f.status !== "active") continue;
+    if (!f || !["active", "won"].includes(f.status)) continue;   // an occupied rental is closed (won) but still renews
     const { data: claimed } = await db.from("lease_terms").update({ renewal_reminded_for: l.renewal_date })
       .eq("file_id", l.file_id).eq("renewal_date", l.renewal_date).or(`renewal_reminded_for.is.null,renewal_reminded_for.neq.${l.renewal_date}`).select("file_id");
     if (!claimed?.length) continue;

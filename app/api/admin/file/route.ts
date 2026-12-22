@@ -80,7 +80,7 @@ export async function POST(req: Request) {
 
   if (action === "stage") {
     const { data: file } = await supabase
-      .from("files").select("journey, stage_index").eq("id", fileId).single();
+      .from("files").select("journey, stage_index, status").eq("id", fileId).single();
     if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
 
     const J = journey(file.journey);
@@ -88,6 +88,18 @@ export async function POST(req: Request) {
 
     const { error } = await supabase.from("files").update({ stage_index: next }).eq("id", fileId);
     if (error) return NextResponse.json({ error: error.message }, { status: 403 });
+
+    // A rental that is occupied is done: it counts as a closed (won) file. Moving it back reopens it.
+    if (file.journey === "listing" && !["lost"].includes(file.status)) {
+      const last = J.stages.length - 1;
+      if (next === last && file.status !== "won") {
+        await admin.from("files").update({ status: "won", snoozed_until: null, next_checkin_at: null }).eq("id", fileId);
+        await logEvent({ fileId, profileId: user.id, actor: "professional", type: "file.closed", payload: { reason: "occupied" } });
+      } else if (next < last && file.status === "won") {
+        await admin.from("files").update({ status: "active", next_checkin_at: new Date(Date.now() + 90 * 86_400_000).toISOString() }).eq("id", fileId);
+        await logEvent({ fileId, profileId: user.id, actor: "professional", type: "file.reopened" });
+      }
+    }
 
     if (next !== file.stage_index) {
       await admin.from("messages").insert({
