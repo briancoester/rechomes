@@ -14,14 +14,14 @@ const PARTIES: { role: "agent" | "loan_officer" | "staff"; title: string; pool: 
 /** One lookup per party on the file. Pick someone, assign and introduce, reassign, re-send the introduction, or remove. */
 export default function FileTeam({ fileId, journeyKey, current, people }: { fileId: string; journeyKey: string; current: Current; people: Person[] }) {
   const router = useRouter();
-  const [pick, setPick] = useState<Record<string, string>>({});
+  const [sel, setSel] = useState<Record<string, string>>({});
+  const [q, setQ] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState("");
   const [intro, setIntro] = useState(true);
   const [busy, setBusy] = useState(""); const [err, setErr] = useState(""); const [ok, setOk] = useState("");
   const [lo, setLo] = useState({ firstName: "", lastName: "", email: "", phone: "", company: "", nmls: "" });
 
   const label = (p: Person) => `${p.name}${p.company ? ` · ${p.company}` : ""}`;
-  const choose = (role: string, text: string) => setPick((s) => ({ ...s, [role]: text }));
-  const idFor = (role: string, pool: Person[]) => pool.find((p) => label(p) === pick[role])?.id;
 
   async function call(action: string, role: string, professionalId?: string, tag?: string) {
     setBusy(tag ?? role + action); setErr(""); setOk("");
@@ -30,7 +30,7 @@ export default function FileTeam({ fileId, journeyKey, current, people }: { file
     const j = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok) { setErr(j.error ?? "That didn't go through."); return false; }
-    setPick((s) => ({ ...s, [role]: "" })); router.refresh(); return true;
+    setSel((s) => ({ ...s, [role]: "" })); setQ((s) => ({ ...s, [role]: "" })); setOpen(""); router.refresh(); return true;
   }
   async function addLO() {
     setBusy("lo"); setErr("");
@@ -51,7 +51,9 @@ export default function FileTeam({ fileId, journeyKey, current, people }: { file
       {PARTIES.map((pt) => {
         const pool = people.filter((p) => pt.pool(p.role));
         const cur = current[pt.role];
-        const picked = idFor(pt.role, pool);
+        const picked = sel[pt.role] || undefined;
+        const pickedP = pool.find((p) => p.id === picked);
+        const shown = pool.filter((p) => label(p).toLowerCase().includes((q[pt.role] ?? "").toLowerCase()));
         const same = !!cur && picked === cur.id;
         const needsLO = pt.role === "loan_officer" && !cur && ["buy", "finance"].includes(journeyKey);
         return (
@@ -61,9 +63,27 @@ export default function FileTeam({ fileId, journeyKey, current, people }: { file
               {cur ? <><b>{cur.name}</b>{cur.company ? ` · ${cur.company}` : ""}<span className="muted small"> {[cur.phone, cur.email].filter(Boolean).join(" · ")}</span></>
                 : <span className="muted">{needsLO ? "Not assigned yet. Needed for pre-approval." : "Not assigned yet."}</span>}
             </p>
-            <input list={`dl_${pt.role}`} value={pick[pt.role] ?? ""} onChange={(e) => choose(pt.role, e.target.value)}
-              placeholder={cur ? `Change ${pt.title.toLowerCase()}: start typing a name` : pt.blank + ": start typing a name"} aria-label={`Look up ${pt.title}`} />
-            <datalist id={`dl_${pt.role}`}>{pool.map((p) => <option key={p.id} value={label(p)} />)}</datalist>
+            <div style={{ position: "relative" }}>
+              <input value={open === pt.role ? (q[pt.role] ?? "") : pickedP ? label(pickedP) : (q[pt.role] ?? "")}
+                onFocus={() => { setOpen(pt.role); setQ((x) => ({ ...x, [pt.role]: "" })); }}
+                onChange={(e) => { setQ((x) => ({ ...x, [pt.role]: e.target.value })); setSel((x) => ({ ...x, [pt.role]: "" })); setOpen(pt.role); }}
+                onBlur={() => setTimeout(() => setOpen((o) => (o === pt.role ? "" : o)), 150)}
+                placeholder={cur ? `Change ${pt.title.toLowerCase()}: tap to see everyone` : `${pt.blank}: tap to see everyone`}
+                aria-label={`Look up ${pt.title}`} autoComplete="off" />
+              {open === pt.role && (
+                <ul role="listbox" style={{ position: "absolute", zIndex: 30, left: 0, right: 0, margin: "4px 0 0", padding: 4, listStyle: "none", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 10, boxShadow: "0 6px 18px rgba(0,0,0,.15)", maxHeight: 240, overflowY: "auto" }}>
+                  {shown.length === 0 && <li className="muted small" style={{ padding: 10 }}>No one matches. Add them under Team first.</li>}
+                  {shown.map((p) => (
+                    <li key={p.id} role="option" aria-selected={sel[pt.role] === p.id}>
+                      <button type="button" className="linkbtn" style={{ width: "100%", textAlign: "left", padding: "10px 12px", color: "var(--ink)" }}
+                        onMouseDown={(e) => { e.preventDefault(); setSel((x) => ({ ...x, [pt.role]: p.id })); setQ((x) => ({ ...x, [pt.role]: "" })); setOpen(""); }}>
+                        <b>{p.name}</b><span className="muted small"> {p.company ? `· ${p.company} ` : ""}· {p.role.replace("_", " ")}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="actions" style={{ marginTop: 8, flexWrap: "wrap" }}>
               <button type="button" className="btn sm" disabled={!picked || same || !!busy} onClick={() => call("assign", pt.role, picked, pt.role + "assign")}>
                 {busy === pt.role + "assign" ? "Saving…" : cur ? "Reassign and introduce" : "Assign and introduce"}
