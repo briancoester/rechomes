@@ -42,10 +42,10 @@ export function nextStepFor(i: NextStepInput): NextStep {
   const J = i.journey;
   const sellish = J === "sell" || J === "listing";
   if (sellish) {
-    const rep = J === "listing" ? "rent analysis" : "value report";
+    const rep = J === "listing" ? "comparable rental analysis" : "value report";
     if (st <= 1) return i.hasReport
       ? { text: `Your next step: review your ${rep}, then message your agent to book your listing ${J === "listing" ? "agreement review" : "consultation"}. ${J === "listing" ? "You'll see what your unit should rent for." : "You'll see what your home is worth as-is and as-repaired."}`, href: `${file}#report`, label: "Review my report" }
-      : { text: `Your next step: receive your ${rep}. Your agent is preparing it right now${J === "listing" ? ", showing what your unit should rent for" : ", with what your home is worth as-is and as-repaired"}. We'll email you the moment it's ready. Photos and documents you add now make it sharper.`, href: docs.href, label: "Add photos & documents" };
+      : { text: `Your next step: receive your ${rep}. Your agent is preparing it right now${J === "listing" ? ", showing what your unit should rent for each month, with comparable rentals nearby" : ", with what your home is worth as-is and as-repaired"}. We'll email you the moment it's ready. Photos and documents you add now make it sharper.`, href: docs.href, label: "Add photos & documents" };
     if (st === 2) return { text: J === "listing"
       ? "Your next step: sign your listing agreement. Your agent will walk you through the terms and exactly what we'll do for you, so your unit hits the market with a plan."
       : "Your next step: your listing consultation. You and your agent will walk the home, review your value report and set your price, timing and plan to sell. Message your agent to pick a time.", ...msg };

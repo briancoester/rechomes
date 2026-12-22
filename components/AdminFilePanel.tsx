@@ -18,7 +18,7 @@ export default function AdminFilePanel({
   const [lostReason, setLostReason] = useState("");
   const [confirmDel, setConfirmDel] = useState("");
   const [delOpen, setDelOpen] = useState(false);
-  const [rep, setRep] = useState({ low: "", high: "", narrative: "" });
+  const [rep, setRep] = useState({ low: "", high: "", recommended: "", narrative: "" });
 
   async function act(action: string, payload: any, tag: string) {
     setBusy(tag); setErr("");
@@ -140,31 +140,33 @@ export default function AdminFilePanel({
 
       {["sell", "listing"].includes(journeyKey) && (
       <div className="card" id="report" style={{ scrollMarginTop: 12 }}>
-        <h2>Publish {isRent ? "a rent analysis" : "a value report"}</h2>
+        <h2>Publish {isRent ? "a comparable rental analysis" : "a value report"}</h2>
         <p className="muted small">
           Your numbers, from your comps. Publishing shows them to the client and advances the stage.
         </p>
         <div className="row">
-          <label className="f">{isRent ? "Conservative rent" : "As-is"}
+          <label className="f">{isRent ? "Low monthly rent" : "As-is"}
             <input value={rep.low} onChange={(e) => setRep({ ...rep, low: e.target.value })} placeholder="385000" /></label>
-          <label className="f">{isRent ? "Target rent" : "As-repaired"}
+          <label className="f">{isRent ? "High monthly rent" : "As-repaired"}
             <input value={rep.high} onChange={(e) => setRep({ ...rep, high: e.target.value })} placeholder="445000" /></label>
         </div>
-        <label className="f">What the client should understand about it
+        {isRent && <label className="f">Recommended monthly rent
+          <input value={rep.recommended} onChange={(e) => setRep({ ...rep, recommended: e.target.value })} placeholder="2400" /></label>}
+        <label className="f">{isRent ? "Comparable rentals and what the owner should know" : "What the client should understand about it"}
           <textarea value={rep.narrative} onChange={(e) => setRep({ ...rep, narrative: e.target.value })}
-            placeholder="Based on four sales within a half mile in the last six months." /></label>
+            placeholder={isRent ? "Based on four comparable rentals within a mile in the last 90 days." : "Based on four sales within a half mile in the last six months."} /></label>
         <div className="actions" style={{ marginTop: 10 }}>
-          <button className="btn" disabled={(!rep.low && !rep.high) || busy === "report"}
+          <button className="btn" disabled={(!rep.low && !rep.high && !rep.recommended) || busy === "report"}
             onClick={async () => {
               const ok = await act("report",
                 { kind: isRent ? "rent_analysis" : "cma", ...rep }, "report");
-              if (ok) setRep({ low: "", high: "", narrative: "" });
+              if (ok) setRep({ low: "", high: "", recommended: "", narrative: "" });
             }}>
             {busy === "report" ? "Publishing…" : "Publish to client"}
           </button>
         </div>
         <p className="disclaim">
-          Published as an agent&apos;s opinion of value based on comparable {isRent ? "rents" : "sales"},
+          Published as an agent&apos;s opinion of value based on comparable {isRent ? "rentals" : "sales"},
           recorded against your name. Not an appraisal.
         </p>
       </div>

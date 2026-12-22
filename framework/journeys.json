@@ -1,5 +1,5 @@
 {
-  "version": "1.6.1",
+  "version": "1.7.0",
   "journeys": {
     "sell": {
       "label": "Sell a home",
@@ -1369,8 +1369,8 @@
           "Details on the unit you're renting out"
         ],
         [
-          "Rent analysis",
-          "What it should rent for, from your agent"
+          "Rental analysis",
+          "Your comparable rental analysis and recommended monthly rent, from your agent"
         ],
         [
           "Listing agreement",
@@ -1395,28 +1395,28 @@
       ],
       "folders": [
         [
-          "CMA letter",
-          "The cover letter that goes with your market analysis.",
-          "agent"
-        ],
-        [
-          "CMA",
-          "Comparative market analysis: the nearby sales behind your value.",
-          "agent"
-        ],
-        [
-          "Tax record",
-          "Property tax record and assessment.",
-          "agent"
-        ],
-        [
-          "Rent analysis",
-          "Comparable rents and your recommended price.",
-          "agent"
-        ],
-        [
           "Listing agreement",
           "Terms between you and REC.",
+          "agent"
+        ],
+        [
+          "Rental Market Analysis",
+          "Comparable rents and your recommended monthly rent.",
+          "agent"
+        ],
+        [
+          "Tenant application",
+          "Applications and screening reports for applicants.",
+          "agent"
+        ],
+        [
+          "Lease",
+          "Executed lease and addenda.",
+          "agent"
+        ],
+        [
+          "Deposit copies",
+          "Copies of the security deposit and first month's rent.",
           "agent"
         ],
         [
@@ -1433,16 +1433,6 @@
           "Photos",
           "Listing photos and unit condition.",
           "both"
-        ],
-        [
-          "Applications",
-          "Screening reports for applicants.",
-          "agent"
-        ],
-        [
-          "Lease",
-          "Executed lease and addenda.",
-          "agent"
         ],
         [
           "Other",

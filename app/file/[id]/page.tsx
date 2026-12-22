@@ -38,7 +38,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       supabase.from("documents").select("id, folder, name, storage_path, created_at")
         .eq("file_id", params.id).is("deleted_at", null).order("created_at"),
       supabase.from("tasks").select("id, label, completed_at").eq("file_id", params.id).order("created_at"),
-      supabase.from("reports").select("low_value, high_value, narrative, delivered_at")
+      supabase.from("reports").select("low_value, high_value, recommended_value, narrative, delivered_at")
         .eq("file_id", params.id).not("delivered_at", "is", null)
         .order("delivered_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone, email, company, license_number)")
@@ -56,6 +56,10 @@ export default async function FilePage({ params }: { params: { id: string } }) {
   const stage = Math.min(file.stage_index, J.stages.length - 1);
   const left = J.steps.length - file.steps_done;
   const openTask = (tasks ?? []).find((t: any) => !t.completed_at);
+  const { data: tRows } = file.journey === "listing" ? await supabase.from("tenants").select("id, name, email, phone, is_primary").eq("file_id", params.id).is("deleted_at", null).order("created_at") : { data: [] as any[] };
+  const tenantRows: any[] = tRows ?? [];
+  const { data: lease } = file.journey === "listing" ? await supabase.from("lease_terms").select("*").eq("file_id", params.id).maybeSingle() : { data: null as any };
+  const dateOnly = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const team: any[] = (assignment as any[] | null) ?? [];
   const pro: any = (team.find((a) => a.role === "agent") ?? team.find((a) => !["loan_officer", "staff"].includes(a.role)) ?? team[0])?.profiles;
   const tourable = isTourJourney(file.journey) && file.status !== "lost" && file.status !== "won" && file.stage_index <= LAST_BUTTON_STAGE;
@@ -141,6 +145,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         { id: "tasks", label: "To-do" },
         { id: "progress", label: "Progress" },
         ...(tourable ? [{ id: "tours", label: "Home tours" }] : []),
+        ...(file.journey === "listing" && (tenantRows.length > 0 || lease) ? [{ id: "tenant", label: "Tenant and lease" }] : []),
         ...(file.owner_id === user.id ? [{ id: "services", label: "Request a service" }] : []),
         { id: "team", label: "Your team" },
         { id: "answers", label: "What you told us" },
@@ -174,19 +179,45 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       {report && ["sell", "listing"].includes(file.journey) && (
         <div className="card" id="report" style={{ scrollMarginTop: 12 }}>
           <span className="status done">
-            {file.journey === "listing" ? "Rent analysis ready" : "Value report ready"}
+            {file.journey === "listing" ? "Comparable rental analysis ready" : "Value report ready"}
           </span>
+          {file.journey === "listing" && report.recommended_value != null && (
+            <div className="card" style={{ marginTop: 14, borderColor: "var(--brass)" }}>
+              <b style={{ fontSize: "1.8rem" }}>{money(report.recommended_value)}<span className="muted small"> / month</span></b>
+              <div className="muted small">Recommended monthly rent</div>
+            </div>
+          )}
           <div className="row" style={{ marginTop: 14 }}>
             <div className="card"><b style={{ fontSize: "1.4rem" }}>{money(report.low_value)}</b>
-              <div className="muted small">{file.journey === "listing" ? "Conservative rent" : "As-is today"}</div></div>
+              <div className="muted small">{file.journey === "listing" ? "Low monthly rent" : "As-is today"}</div></div>
             <div className="card" style={{ borderColor: "var(--brass)" }}>
               <b style={{ fontSize: "1.4rem" }}>{money(report.high_value)}</b>
-              <div className="muted small">{file.journey === "listing" ? "Target rent" : "After recommended repairs"}</div></div>
+              <div className="muted small">{file.journey === "listing" ? "High monthly rent" : "After recommended repairs"}</div></div>
           </div>
           {report.narrative && <p className="small" style={{ marginTop: 12 }}>{report.narrative}</p>}
           <p className="disclaim">
-            An agent&apos;s opinion of value based on comparable {file.journey === "listing" ? "rents" : "sales"}. Not a licensed appraisal.
+            An agent&apos;s opinion based on comparable {file.journey === "listing" ? "rentals" : "sales"}. Not a licensed appraisal.
           </p>
+        </div>
+      )}
+
+      {file.journey === "listing" && (tenantRows.length > 0 || lease) && (
+        <div className="card" id="tenant" style={{ scrollMarginTop: 12 }}>
+          <h2>Your tenant and lease</h2>
+          {tenantRows.map((x: any) => (
+            <p key={x.id} style={{ margin: "8px 0 0" }}><b>{x.name}</b>{x.is_primary && tenantRows.length > 1 ? " · primary" : ""}<br />
+              <span className="muted">{[x.phone ? displayPhone(x.phone) : "", x.email ?? ""].filter(Boolean).join(" · ")}</span></p>
+          ))}
+          {lease && (
+            <dl className="kv" style={{ marginTop: 12 }}>
+              {lease.monthly_rent != null && <><dt>Monthly rent</dt><dd>{money(lease.monthly_rent)}{lease.rent_due_day ? `, due on the ${lease.rent_due_day}${[, "st", "nd", "rd"][lease.rent_due_day % 10 > 3 || [11, 12, 13].includes(lease.rent_due_day) ? 0 : lease.rent_due_day % 10] ?? "th"}` : ""}</dd></>}
+              {lease.security_deposit != null && <><dt>Security deposit</dt><dd>{money(lease.security_deposit)}</dd></>}
+              {lease.pet_deposit != null && <><dt>Pet deposit</dt><dd>{money(lease.pet_deposit)}</dd></>}
+              {lease.lease_start && <><dt>Lease starts</dt><dd>{dateOnly(lease.lease_start)}</dd></>}
+              {lease.lease_end && <><dt>Lease ends</dt><dd>{dateOnly(lease.lease_end)}</dd></>}
+              {lease.renewal_date && <><dt>Renewal date</dt><dd>{dateOnly(lease.renewal_date)}</dd></>}
+            </dl>
+          )}
         </div>
       )}
 
@@ -254,7 +285,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
           return (
             <>
               {file.journey !== "finance" && show(agentA, "Your agent")}
-              {(file.journey === "buy" || file.journey === "finance" || loA) && show(loA, "Your loan officer")}
+              {(file.journey === "buy" || file.journey === "finance" || (loA && file.journey !== "listing")) && show(loA, "Your loan officer")}
               {team.find((a) => a.role === "staff") && show(team.find((a) => a.role === "staff"), "Your client coordinator")}
               {others.filter((a) => a.role !== "staff").map((a, i) => show(a, String(a.role).replace("_", " ") + (i ? ` ${i + 1}` : "")))}
             </>

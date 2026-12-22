@@ -48,7 +48,7 @@ export default function FileTeam({ fileId, journeyKey, current, people }: { file
         <input type="checkbox" checked={intro} onChange={(e) => setIntro(e.target.checked)} style={{ width: "auto" }} />
         Message and email the client an introduction when I assign
       </label>
-      {PARTIES.map((pt) => {
+      {PARTIES.filter((pt) => !(journeyKey === "listing" && pt.role === "loan_officer")).map((pt) => {
         const pool = people.filter((p) => pt.pool(p.role));
         const cur = current[pt.role];
         const picked = sel[pt.role] || undefined;

@@ -12,6 +12,7 @@ import JumpNav from "@/components/JumpNav";
 import AdminTours from "@/components/AdminTours";
 import AdminOffers, { type Offer } from "@/components/AdminOffers";
 import StageTracker from "@/components/StageTracker";
+import AdminTenants, { type Tenant, type Lease } from "@/components/AdminTenants";
 import FileTeam, { type Person } from "@/components/FileTeam";
 import FileLog, { type LogEntry } from "@/components/FileLog";
 import TourPicker from "@/components/TourPicker";
@@ -62,6 +63,10 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
   const d = f.data ?? {};
   const names = await authorNames([...(messages.data ?? []).map((m: any) => m.author_id), ...(notes.data ?? []).map((n: any) => n.author_id)]);
   const clientFirst = owner?.first_name && owner.first_name !== "Friend" ? owner.first_name : "the client";
+  const [tn, ls] = f.journey === "listing" ? await Promise.all([
+    supabase.from("tenants").select("id, name, email, phone, is_primary, notes").eq("file_id", params.id).is("deleted_at", null).order("created_at"),
+    supabase.from("lease_terms").select("*").eq("file_id", params.id).maybeSingle(),
+  ]) : [null, null];
   const toPerson = (p: any, id: string): Person => ({ id, name: [p?.first_name, p?.last_name].filter((x: string) => x && x !== "Friend").join(" ") || p?.email || "Unnamed", role: p?.role ?? "", company: p?.company, phone: p?.phone ? displayPhone(p.phone) : null, email: p?.email });
   const people: Person[] = (pros.data ?? []).map((p: any) => toPerson(p, p.id));
   const current: Record<string, Person> = {};
@@ -130,9 +135,10 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           { id: "status", label: "Status" },
           { id: "assign", label: "Team" },
           { id: "addtask", label: "Add task" },
-          ...(["sell", "listing"].includes(f.journey) ? [{ id: "report", label: f.journey === "listing" ? "Rent analysis" : "Value report" }] : []),
+          ...(["sell", "listing"].includes(f.journey) ? [{ id: "report", label: f.journey === "listing" ? "Rental analysis" : "Value report" }] : []),
           ...(["buy", "rent"].includes(f.journey) ? [{ id: "tours", label: "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
           ...(f.journey === "sell" ? [{ id: "offers", label: "Offers", count: offers.length }] : []),
+          ...(f.journey === "listing" ? [{ id: "tenant", label: "Tenant and lease", count: (tn?.data ?? []).length }] : []),
           { id: "services", label: "Service requests", count: (reqRows ?? []).length },
           { id: "documents", label: "Documents", count: (docs.data ?? []).length },
           { id: "intake", label: "Intake answers" },
@@ -147,6 +153,8 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
       </div>
 
       <FileTeam fileId={f.id} journeyKey={f.journey} current={current as any} people={people} />
+
+      {f.journey === "listing" && <AdminTenants fileId={f.id} tenants={(tn?.data ?? []) as Tenant[]} lease={(ls?.data ?? null) as Lease} />}
 
       <AdminFilePanel
         fileId={f.id}

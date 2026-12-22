@@ -169,6 +169,7 @@ export async function POST(req: Request) {
       file_id: fileId, kind: payload.kind ?? "cma",
       low_value: payload.low ? Number(String(payload.low).replace(/[^0-9.]/g, "")) : null,
       high_value: payload.high ? Number(String(payload.high).replace(/[^0-9.]/g, "")) : null,
+      recommended_value: payload.recommended ? Number(String(payload.recommended).replace(/[^0-9.]/g, "")) : null,
       narrative: payload.narrative ?? null,
       prepared_by: user.id,
       delivered_at: new Date().toISOString(),
@@ -180,7 +181,7 @@ export async function POST(req: Request) {
 
     await admin.from("messages").insert({
       file_id: fileId, author_kind: "professional", author_id: user.id,
-      body: `Your ${payload.kind === "rent_analysis" ? "rent analysis" : "value report"} is ready — ` +
+      body: `Your ${payload.kind === "rent_analysis" ? "comparable rental analysis" : "value report"} is ready — ` +
             `it's at the top of your file now. Let me know what questions come up.`,
     });
     await logEvent({ fileId, profileId: user.id, actor: "professional", type: "report.delivered",
