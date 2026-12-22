@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { formatPhoneInput } from "@/lib/phone";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import SmsConsent from "@/components/SmsConsent";
 import { SMS_TEXT, clearPendingSignup, phoneDigits, phoneOk, readPendingSignup } from "@/lib/consent";
 
 export default function ProfileStep({ dest, total }: { dest: string; total: number }) {
   const router = useRouter();
   const supabase = supabaseBrowser();
-  const [v, setV] = useState({ first: "", last: "", phone: "", sms: false });
+  const [v, setV] = useState({ first: "", last: "", phone: "", sms: true });
   const [err, setErr] = useState("");
   const [bad, setBad] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,10 +79,7 @@ export default function ProfileStep({ dest, total }: { dest: string; total: numb
             placeholder="(301) 555-0123" value={v.phone} onChange={(e) => set("phone", formatPhoneInput(e.target.value))} />
         </label>
         {digits.length > 0 && (
-          <label className="check">
-            <input type="checkbox" checked={v.sms} onChange={(e) => set("sms", e.target.checked)} />
-            <span>{SMS_TEXT}</span>
-          </label>
+          <SmsConsent value={v.sms} onChange={(sms) => set("sms", sms)} />
         )}
         <p className="err" role="alert">{err}</p>
         <button className="btn" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>

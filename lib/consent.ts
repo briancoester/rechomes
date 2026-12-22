@@ -1,6 +1,6 @@
 /** Exact text shown beside the text-message consent box. It is stored with the consent, so keep one copy. */
 export const SMS_TEXT =
-  "Yes, text me about my real estate goals. Msg & data rates may apply. Reply STOP to opt out. Consent is not a condition of any purchase, sale or service.";
+  "By providing a telephone number and submitting this form you are consenting to be contacted by Real Estate Connection via SMS text message. Message and Data Rates may apply. You can STOP messaging by sending STOP and get more help by sending HELP.";
 
 /** Details typed on the get-started page, held on this device until the first sign-in finishes. */
 export const SIGNUP_KEY = "rec_signup";

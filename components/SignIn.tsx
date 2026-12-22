@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { formatPhoneInput } from "@/lib/phone";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { GOAL_ORDER, GOAL_TEXT, GoalIcon, parseGoals, type Goal } from "@/lib/icons";
-import { SMS_TEXT, SIGNUP_KEY, phoneDigits, phoneOk } from "@/lib/consent";
+import SmsConsent from "@/components/SmsConsent";
+import { SIGNUP_KEY, phoneDigits, phoneOk } from "@/lib/consent";
 
 /**
  * Get-started flow: choose goals, confirm your email with a 6-digit code, then land in the
@@ -53,7 +54,7 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
   const [returnEmail, setReturnEmail] = useState("");
   const [code, setCode] = useState("");
   const [picked, setPicked] = useState<Goal[]>([]);
-  const [me, setMe] = useState({ first: "", last: "", phone: "", sms: false });
+  const [me, setMe] = useState({ first: "", last: "", phone: "", sms: true });
   const [err, setErr] = useState(NOERR);
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
@@ -289,10 +290,7 @@ export default function SignIn({ staff = false, next, start, agent }: { staff?: 
             <span className="err" role="alert" style={{ display: "block" }}>{err.phone}</span>
           </label>
           {phoneDigits(me.phone).length > 0 && (
-            <label className="check">
-              <input type="checkbox" checked={me.sms} onChange={(e) => setMe({ ...me, sms: e.target.checked })} />
-              <span>{SMS_TEXT}</span>
-            </label>
+            <SmsConsent value={me.sms} onChange={(sms) => setMe({ ...me, sms })} />
           )}
           <button className="btn" disabled={busy}>{busy ? "Sending code…" : "Email me a sign-in code"}</button>
           <p className="fine">
