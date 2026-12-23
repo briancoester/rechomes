@@ -304,7 +304,11 @@ input.bad,select.bad{border-color:#B33A3A}
 .sc-card summary::after{content:"+";margin-left:auto;font-weight:700;color:var(--harbor);font-size:1.2rem}
 .sc-card[open] summary::after{content:"–"}
 .sc-body{margin-top:4px}
-.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:stretch}
+.sc-grid>.f{display:flex;flex-direction:column;gap:6px}
+.sc-grid>.f>:last-child{margin-top:auto}
+.sc-grid>.f .num input{margin-top:0}.sc-grid>.f .num .pre,.sc-grid>.f .num .suf{top:0}
+.sc-grid>.f .hint{margin-top:-4px}
 @media(max-width:520px){.sc-grid{grid-template-columns:1fr}}
 .sc-h{margin:20px 0 0;font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--harbor)}
 .num{position:relative;display:block}
