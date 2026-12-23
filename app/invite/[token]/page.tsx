@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function InvitePage({ params }: { params: { token: string } }) {
   const { data: invite } = await supabaseAdmin()
     .from("invites")
-    .select("first_name, journey, note, expires_at, file_id, invited_by, profiles:invited_by (first_name, last_name)")
+    .select("first_name, journey, note, expires_at, file_id, invited_by, prefill, profiles:invited_by (first_name, last_name)")
     .eq("token", params.token).maybeSingle();
 
   if (!invite)
@@ -29,6 +29,15 @@ export default async function InvitePage({ params }: { params: { token: string }
   const from: any = invite.profiles;
   const fromName = from ? `${from.first_name} ${from.last_name ?? ""}`.trim() : "Your agent";
   const label = invite.journey ? JOURNEYS[invite.journey]?.label.toLowerCase() : null;
+
+  if ((invite as any).prefill?.source === "calculator") return (
+    <div className="stack">
+      <h1>{invite.first_name}, your sheet is saved.</h1>
+      <p className="muted">Your free My.REC.Homes account is ready. Open it to see your saved sheet, change the numbers any time and keep every version in one place.</p>
+      <AcceptInvite token={params.token} label="Open my saved sheet" />
+      <p className="disclaim">Clicking above signs you in. There is no password to create.</p>
+    </div>
+  );
 
   return (
     <div className="stack">

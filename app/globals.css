@@ -434,3 +434,8 @@ input.bad,select.bad{border-color:#B33A3A}
 .sh-note{font-size:.88rem;color:var(--ink);font-style:italic}
 .sh-card{margin-top:14px}
 @media print{.sh-card,.sh-hist{display:none!important}}
+
+/* Public calculators */
+.calc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.calc-tiles{grid-template-columns:1fr}}
+.calc-cta{display:grid;gap:10px}

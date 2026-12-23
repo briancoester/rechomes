@@ -30,7 +30,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <img src="/rec-homes-logo.png" alt="rec.homes" />
               <span className="brand-sub">my.rec.homes</span>
             </Link>
-            {!me && <a className="loginlink" href="/#signin">Client login</a>}
+            {!me && (
+              <nav className="nav" aria-label="Main">
+                <Link className="linkbtn" href="/calculators">Calculators</Link>
+                <a className="loginlink" href="/#signin">Client login</a>
+              </nav>
+            )}
             {me && (
               <nav className="nav" aria-label="Main">
                 {isStaffRole(me.role) && (
@@ -41,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <Link className="linkbtn" href="/portal">My portal</Link>
                   </>
                 )}
+                <Link className="linkbtn" href="/calculators">Calculators</Link>
                 <form action="/auth/signout" method="post">
                   <button className="linkbtn" type="submit">Sign out</button>
                 </form>

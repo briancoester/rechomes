@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export default function AcceptInvite({ token }: { token: string }) {
+export default function AcceptInvite({ token, label }: { token: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -19,7 +19,7 @@ export default function AcceptInvite({ token }: { token: string }) {
   return (
     <>
       <button className="btn" onClick={accept} disabled={busy}>
-        {busy ? "Opening your portal…" : "Open my portal"}
+        {busy ? "Opening…" : label ?? "Open my portal"}
       </button>
       <p className="err">{err}</p>
     </>

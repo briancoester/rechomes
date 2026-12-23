@@ -28,7 +28,7 @@ function Head({ title, sub, rows, prepared, fileNumber }: { title: string; sub: 
         <div><b>Real Estate Connection</b><span>Coester Real Estate Services, LLC</span><span>my.rec.homes</span></div>
       </div>
       <h2 className="sr-title">{title}</h2>
-      <p className="sr-sub">{sub} · {fileNumber} · Prepared {today}</p>
+      <p className="sr-sub">{[sub, fileNumber, `Prepared ${today}`].filter(Boolean).join(" · ")}</p>
       <dl className="sr-meta">{rows.filter((r) => r[1]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {prepared && <p className="sr-by">Prepared for you by <b>{prepared.name}</b>{prepared.company ? `, ${prepared.company}` : ""}{prepared.phone ? ` · ${prepared.phone}` : ""}{prepared.email ? ` · ${prepared.email}` : ""}{prepared.license ? ` · License ${prepared.license}` : ""}</p>}
     </>

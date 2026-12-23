@@ -1,4 +1,5 @@
 "use client";
+import PublicSave from "./PublicSave";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +11,7 @@ import { usd } from "@/lib/calc/format";
 import { BuyerReport, SellerReport, type Preparer } from "./SheetReport";
 
 type Saved = { id: string; name: string; updated_at: string; summary: any };
-type Props = { kind: "buyer" | "seller"; fileId: string; fileNumber: string; initial: any; sheetId: string | null; sheetName: string; saved: Saved[]; prepared: Preparer; backHref: string; title: string };
+type Props = { kind: "buyer" | "seller"; fileId: string; fileNumber: string; initial: any; sheetId: string | null; sheetName: string; saved: Saved[]; prepared: Preparer; backHref: string; title: string; mode?: "public"; account?: { first: string; last: string; email: string; signedIn: boolean } | null };
 
 /* ---------- small inputs ---------- */
 function Num({ value, onChange, prefix, suffix, dec = 0, max, placeholder = "0", label, hint, blankZero = true, id }: {
@@ -156,11 +157,9 @@ export default function SheetCalc(p: Props) {
   return (
     <div className="sheet">
       <div className="noprint stack">
-        <p className="muted small" style={{ margin: 0 }}><Link href={p.backHref}>← Back to the file</Link></p>
+        <p className="muted small" style={{ margin: 0 }}><Link href={p.backHref}>{p.mode === "public" ? "← All calculators" : "← Back to the file"}</Link></p>
         <h1>{p.title}</h1>
-        <p className="lead" style={{ marginTop: 6 }}>{buyer
-          ? "Fill in what you know and the numbers update as you type. Save it, print it or save it as a PDF."
-          : "Fill in what you know and the numbers update as you type. Save it, print it or save it as a PDF."}</p>
+        <p className="lead" style={{ marginTop: 6 }}>{p.mode === "public" ? "Free and no sign-in needed. Fill in what you know and the numbers update as you type. Print it any time, or save it to get a copy by email." : "Fill in what you know and the numbers update as you type. Save it, print it or save it as a PDF."}</p>
 
         <div className="sc-saved">
           {p.saved.map((s) => <Link key={s.id} href={`/sheet/${p.fileId}/${p.kind}?s=${s.id}`} className={"chip" + (s.id === sheetId ? " on" : "")} aria-current={s.id === sheetId ? "page" : undefined}>{s.name}</Link>)}
@@ -170,6 +169,7 @@ export default function SheetCalc(p: Props) {
 
       <div className="sc-layout">
         <div className="sc-form noprint stack">
+          {p.mode === "public" ? <PublicSave kind={p.kind} inputs={i} account={p.account ?? null} onPrint={print} /> : (
           <div className="card sc-save">
             <label className="f" style={{ marginTop: 0 }}>Name this sheet<input value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} placeholder={buyer ? "Offer at $450,000" : "Listing at $700,000"} /></label>
             <label className="f">Note for the record (optional)<span className="hint">For example: sent to client, after offer, new rate. Saved with the date and time.</span><input value={note} maxLength={300} placeholder="Sent to client" onChange={(e) => setNote(e.target.value)} /></label>
@@ -183,6 +183,7 @@ export default function SheetCalc(p: Props) {
             {msg && <p className="ok-line" role="status">{msg}</p>}
             {dirty && !msg && <p className="muted small" style={{ margin: "6px 0 0" }}>You have changes that aren&apos;t saved yet.</p>}
           </div>
+          )}
 
           {warn.length > 0 && <div className="sc-warn" role="status">{warn.map((w, k) => <p key={k}>{w}</p>)}</div>}
 

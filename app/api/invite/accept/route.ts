@@ -13,14 +13,15 @@ export async function POST(req: Request) {
   const admin = supabaseAdmin();
   const { data: invite } = await admin
     .from("invites")
-    .select("id, email, first_name, file_id, accepted_at, expires_at")
+    .select("id, email, first_name, file_id, accepted_at, expires_at, prefill")
     .eq("token", token).maybeSingle();
 
   if (!invite) return NextResponse.json({ error: "That invite link isn't valid." }, { status: 404 });
   if (new Date(invite.expires_at) < new Date())
     return NextResponse.json({ error: "That invite has expired. Ask your agent to send a new one." }, { status: 410 });
 
-  const next = invite.file_id ? `/file/${invite.file_id}` : "/portal";
+  const want = (invite as any).prefill?.next;
+  const next = typeof want === "string" && want.startsWith("/") && !want.startsWith("//") ? want : invite.file_id ? `/file/${invite.file_id}` : "/portal";
   const { data: link, error } = await admin.auth.admin.generateLink({
     type: "magiclink",
     email: invite.email,
