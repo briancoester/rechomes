@@ -86,6 +86,7 @@ export default function SheetCalc(p: Props) {
   const [i, setI] = useState<any>(p.initial);
   const [name, setName] = useState(p.sheetName);
   const [sheetId, setSheetId] = useState<string | null>(p.sheetId);
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(""); const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [dirty, setDirty] = useState(false);
 
   /** Applies a change, then keeps the estimates (tax, insurance, rate) in step with what was typed. */
@@ -122,12 +123,17 @@ export default function SheetCalc(p: Props) {
 
   async function save(asNew: boolean) {
     setBusy(asNew ? "copy" : "save"); setErr(""); setMsg("");
-    const body = { fileId: p.fileId, kind: p.kind, name: (asNew && sheetId ? `${name} (copy)` : name).trim() || "Estimate", inputs: i, summary: (buyer ? buyerOut : sellerOut)!.summary, id: asNew ? undefined : sheetId };
+    // A sheet still called "Estimate 2" takes the property address as its name, so a dozen homes are easy to tell apart.
+    const auto = /^Estimate \d+$/.test(name.trim()) && String(i.address ?? "").trim() ? String(i.address).trim().slice(0, 80) : name;
+    const base = asNew && sheetId ? `${auto} (copy)` : auto;
+    const sum: any = { ...(buyer ? buyerOut : sellerOut)!.summary, address: String(i.address ?? "").trim() };
+    if (buyer) { sum.tax = i.annualTax; sum.hoa = i.hoaMonthly; sum.loanType = i.loan; sum.downPct = i.downPct; sum.rate = i.rate; }
+    const body = { fileId: p.fileId, kind: p.kind, name: base.trim() || "Estimate", inputs: i, summary: sum, note: note.trim(), id: asNew ? undefined : sheetId };
     const res = await fetch("/api/sheets", { method: sheetId && !asNew ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     setBusy("");
     const j = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(j.error ?? "That didn't save. Try again."); return; }
-    setDirty(false); setMsg("Saved.");
+    setDirty(false); setNote(""); setMsg(j.unchanged ? "Nothing changed since the last save." : `Saved${j.version ? ` as version ${j.version}` : ""}, ${new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.`);
     if (!sheetId || asNew) { setSheetId(j.id); setName(j.name); router.replace(`/sheet/${p.fileId}/${p.kind}?s=${j.id}`); } else router.refresh();
   }
   async function remove() {
@@ -166,6 +172,7 @@ export default function SheetCalc(p: Props) {
         <div className="sc-form noprint stack">
           <div className="card sc-save">
             <label className="f" style={{ marginTop: 0 }}>Name this sheet<input value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} placeholder={buyer ? "Offer at $450,000" : "Listing at $700,000"} /></label>
+            <label className="f">Note for the record (optional)<span className="hint">For example: sent to client, after offer, new rate. Saved with the date and time.</span><input value={note} maxLength={300} placeholder="Sent to client" onChange={(e) => setNote(e.target.value)} /></label>
             <div className="sc-actions">
               <button className="btn sm" type="button" disabled={!!busy} onClick={() => save(false)}>{busy === "save" ? "Saving…" : sheetId ? "Save changes" : "Save"}</button>
               {sheetId && <button className="btn ghost sm" type="button" disabled={!!busy} onClick={() => save(true)}>Save as new</button>}

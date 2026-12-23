@@ -65,7 +65,8 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
     : { data: [] as any[] };
   const f: any = file.data;
   const sheetKind = sheetKindFor(f.journey);
-  const { data: sheetRows } = sheetKind ? await supabase.from("calc_sheets").select("id, name, summary, updated_at").eq("file_id", f.id).eq("kind", sheetKind).order("updated_at", { ascending: false }) : { data: [] as any[] };
+  const { data: sheetRows } = sheetKind ? await supabase.from("calc_sheets").select("id, name, summary, updated_at").eq("file_id", f.id).eq("kind", sheetKind).is("deleted_at", null).order("updated_at", { ascending: false }) : { data: [] as any[] };
+  const { data: sheetVersions } = sheetKind ? await supabase.from("calc_sheet_versions").select("id, sheet_id, version_no, name, summary, note, saved_by_name, saved_at").eq("file_id", f.id).eq("kind", sheetKind).order("version_no", { ascending: false }) : { data: [] as any[] };
   const todayET = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const needsTour = ["buy", "rent"].includes(f.journey) && f.status === "active" && f.stage_index <= 2 && !(tourRows ?? []).some((t: any) => ["requested", "confirmed"].includes(t.status) && t.day >= todayET);
   const J = JOURNEYS[f.journey] ?? journey(f.journey);
@@ -219,7 +220,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
         </div>
       )}
 
-      {sheetKind && <SheetCard fileId={f.id} kind={sheetKind} sheets={(sheetRows ?? []) as any} who="staff" />}
+      {sheetKind && <SheetCard fileId={f.id} kind={sheetKind} sheets={(sheetRows ?? []) as any} versions={(sheetVersions ?? []) as any} who="staff" />}
 
       <div className="card" id="services" style={{ scrollMarginTop: 12 }}>
         <h2>Service requests</h2>

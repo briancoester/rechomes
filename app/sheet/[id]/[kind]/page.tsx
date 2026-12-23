@@ -1,7 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getMe, isStaffRole } from "@/lib/auth";
+import Link from "next/link";
 import SheetCalc from "@/components/SheetCalc";
+import SheetHistory from "@/components/SheetHistory";
+import { stamp } from "@/lib/calc/history";
 import { defaultBuyer, type BuyerIn } from "@/lib/calc/buyer";
 import { defaultSeller, type SellerIn } from "@/lib/calc/seller";
 import { jurisByKey } from "@/lib/calc/jurisdictions";
@@ -23,7 +26,7 @@ const loanFrom = (t: unknown): Loan => {
   return m.includes("fha") ? "fha" : m.includes("va") ? "va" : m.includes("usda") ? "usda" : m.includes("cash") ? "cash" : "conv";
 };
 
-export default async function SheetPage({ params, searchParams }: { params: { id: string; kind: string }; searchParams: { s?: string; new?: string } }) {
+export default async function SheetPage({ params, searchParams }: { params: { id: string; kind: string }; searchParams: { s?: string; new?: string; v?: string } }) {
   if (params.kind !== "buyer" && params.kind !== "seller") notFound();
   const kind = params.kind as "buyer" | "seller";
   const me = await getMe();
@@ -34,11 +37,17 @@ export default async function SheetPage({ params, searchParams }: { params: { id
   if (!file) notFound();
 
   const [{ data: rows }, { data: team }] = await Promise.all([
-    supabase.from("calc_sheets").select("id, name, inputs, summary, updated_at").eq("file_id", file.id).eq("kind", kind).order("updated_at", { ascending: false }),
+    supabase.from("calc_sheets").select("id, name, inputs, summary, updated_at").eq("file_id", file.id).eq("kind", kind).is("deleted_at", null).order("updated_at", { ascending: false }),
     supabase.from("assignments").select("role, profiles:professional_id (first_name, last_name, phone, email, company, license_number)").eq("file_id", file.id).is("released_at", null),
   ]);
   const saved = rows ?? [];
   const current = searchParams.new ? null : saved.find((r: any) => r.id === searchParams.s) ?? saved[0] ?? null;
+
+  const { data: vrows } = current
+    ? await supabase.from("calc_sheet_versions").select("id, sheet_id, version_no, name, inputs, summary, note, saved_by_name, saved_at").eq("sheet_id", current.id).order("version_no", { ascending: false })
+    : { data: [] as any[] };
+  const versions = (vrows ?? []) as any[];
+  const viewing = searchParams.v ? versions.find((v) => v.id === searchParams.v) ?? null : null;
 
   const d: any = file.data ?? {};
   const owner: any = file.profiles;
@@ -66,7 +75,7 @@ export default async function SheetPage({ params, searchParams }: { params: { id
     });
     if (st === "DC" && (initial as SellerIn).price) (initial as SellerIn).annualTax = Math.round((initial as SellerIn).price * (jurisByKey("DC:DC")?.taxRate ?? 0) / 100);
   }
-  const startInputs: any = current ? { ...initial, ...(current.inputs as object) } : initial;
+  const startInputs: any = viewing ? { ...initial, ...(viewing.inputs as object) } : current ? { ...initial, ...(current.inputs as object) } : initial;
   // Rate and county are shown from what was saved; a fresh sheet starts from today's starting rate.
 
   const pros: any[] = team ?? [];
@@ -77,10 +86,22 @@ export default async function SheetPage({ params, searchParams }: { params: { id
   const title = kind === "buyer" ? "Buyer acquisition sheet" : "Seller net sheet";
   return (
     <div className="stack bleed sheet-page">
-      <SheetCalc key={current?.id ?? "new"} kind={kind} fileId={file.id} fileNumber={file.file_number} initial={startInputs} sheetId={current?.id ?? null}
-        sheetName={current?.name ?? (saved.length ? `Estimate ${saved.length + 1}` : "Estimate 1")}
+      <SheetCalc key={`${current?.id ?? "new"}-${viewing?.id ?? "latest"}`} kind={kind} fileId={file.id} fileNumber={file.file_number} initial={startInputs} sheetId={current?.id ?? null}
+        sheetName={viewing?.name ?? current?.name ?? (saved.length ? `Estimate ${saved.length + 1}` : "Estimate 1")}
         saved={saved.map((r: any) => ({ id: r.id, name: r.name, updated_at: r.updated_at, summary: r.summary }))}
         prepared={prepared} backHref={isStaffRole(me.role) ? `/admin/file/${file.id}` : `/file/${file.id}`} title={title} />
+      {viewing && (
+        <div className="sc-warn" role="status" style={{ marginTop: 14 }}>
+          <p>You are looking at version {viewing.version_no}, saved {stamp(viewing.saved_at)}. Saving from here adds a new version and keeps the others. <Link href={`/sheet/${file.id}/${kind}?s=${current!.id}`}>Go to the latest version</Link></p>
+        </div>
+      )}
+      {current && versions.length > 0 && (
+        <div className="card sh-card" id="history">
+          <h2>Saved history</h2>
+          <p className="muted small" style={{ margin: "6px 0 10px" }}>Every save is kept with its date and time, so you can see how this estimate changed.</p>
+          <SheetHistory fileId={file.id} kind={kind} versions={versions} activeId={viewing?.id} />
+        </div>
+      )}
     </div>
   );
 }

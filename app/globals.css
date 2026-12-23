@@ -400,3 +400,37 @@ input.bad,select.bad{border-color:#B33A3A}
   .sr-sec h4{break-after:avoid}
   .bar,.disclaim,.noprint,.sc-bar,.sc-form,.sc-head{display:none!important}
 }
+
+/* Saved-version history */
+.sh-item{display:grid;gap:6px}
+.sh-hist{padding:0 2px}
+.sh-hist summary{cursor:pointer;font-size:.88rem;color:var(--harbor);font-weight:600;padding:4px 0;list-style:none}
+.sh-hist summary::-webkit-details-marker{display:none}
+.sh-hist summary::before{content:"▸ "}.sh-hist[open] summary::before{content:"▾ "}
+.sh-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.sh-list li a{display:grid;gap:3px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;color:var(--ink);background:#fff;min-height:48px}
+.sh-list li a:hover{border-color:var(--harbor)}
+.sh-list li.on a{border-color:var(--harbor);background:#F2F7FC}
+.sh-top{font-size:.92rem}
+.sh-nums{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:.88rem;color:var(--muted)}
+.sh-nums b{color:var(--ink)}.sh-nums em{font-style:normal;font-size:.82rem}
+.sh-note{font-size:.88rem;color:var(--ink);font-style:italic}
+.sh-card{margin-top:14px}
+@media print{.sh-card,.sh-hist{display:none!important}}
+
+/* Saved-version history */
+.sh-item{display:grid;gap:6px}
+.sh-hist{padding:0 2px}
+.sh-hist summary{cursor:pointer;font-size:.88rem;color:var(--harbor);font-weight:600;padding:4px 0;list-style:none}
+.sh-hist summary::-webkit-details-marker{display:none}
+.sh-hist summary::before{content:"▸ "}.sh-hist[open] summary::before{content:"▾ "}
+.sh-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.sh-list li a{display:grid;gap:3px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;color:var(--ink);background:#fff;min-height:48px}
+.sh-list li a:hover{border-color:var(--harbor)}
+.sh-list li.on a{border-color:var(--harbor);background:#F2F7FC}
+.sh-top{font-size:.92rem}
+.sh-nums{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:.88rem;color:var(--muted)}
+.sh-nums b{color:var(--ink)}.sh-nums em{font-style:normal;font-size:.82rem}
+.sh-note{font-size:.88rem;color:var(--ink);font-style:italic}
+.sh-card{margin-top:14px}
+@media print{.sh-card,.sh-hist{display:none!important}}
