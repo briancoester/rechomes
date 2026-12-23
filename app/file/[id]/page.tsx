@@ -143,9 +143,9 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       )}
 
       <JumpNav items={[
+        ...(sheetKind ? [{ id: "numbers", label: sheetKind === "seller" ? "Net sheet" : "Acquisition sheet" }] : []),
         { id: "messages", label: "Messages" },
         { id: "team", label: "Your team" },
-        ...(sheetKind ? [{ id: "numbers", label: sheetKind === "seller" ? "Net sheet" : "Acquisition sheet" }] : []),
         ...(clientOffers.length ? [{ id: "offers", label: "Offers" }] : []),
         { id: "documents", label: "Documents" },
         { id: "tasks", label: "To-do" },
@@ -169,6 +169,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         </div>
       </div>
 
+
+      {sheetKind && <SheetCard fileId={file.id} kind={sheetKind} sheets={(sheetRows ?? []) as any} who="client" />}
 
       <div className="card" id="messages" style={{ scrollMarginTop: 12 }}><Thread fileId={file.id} messages={threadMsgs} /></div>
 
@@ -202,8 +204,6 @@ export default async function FilePage({ params }: { params: { id: string } }) {
           );
         })()}
       </div>
-
-      {sheetKind && <SheetCard fileId={file.id} kind={sheetKind} sheets={(sheetRows ?? []) as any} who="client" />}
 
       <BackToTop />
 
