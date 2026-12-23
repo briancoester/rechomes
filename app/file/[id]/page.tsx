@@ -203,7 +203,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
         })()}
       </div>
 
-      {sheetKind && file.status !== "lost" && <SheetCard fileId={file.id} kind={sheetKind} sheets={(sheetRows ?? []) as any} who="client" />}
+      {sheetKind && <SheetCard fileId={file.id} kind={sheetKind} sheets={(sheetRows ?? []) as any} who="client" />}
 
       <BackToTop />
 
