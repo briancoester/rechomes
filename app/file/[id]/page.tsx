@@ -22,6 +22,8 @@ import CheckinForm from "@/components/CheckinForm";
 import ServiceRequests from "@/components/ServiceRequests";
 import type { Req } from "@/lib/services";
 import { CHECKIN_STATUS } from "@/lib/checkinStatus";
+import SheetCard from "@/components/SheetCard";
+import { sheetKindFor } from "@/lib/calc/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +48,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
     ]);
 
   if (!file) notFound();
+  const sheetKind = sheetKindFor(file.journey);
+  const { data: sheetRows } = sheetKind ? await supabase.from("calc_sheets").select("id, name, summary, updated_at").eq("file_id", params.id).eq("kind", sheetKind).order("updated_at", { ascending: false }) : { data: [] as any[] };
   const { data: reqs } = await supabase.from("service_requests")
     .select("id, service, note, status, quote_amount, quote_note, created_at, file_id")
     .eq("file_id", params.id).order("created_at", { ascending: false });
@@ -141,6 +145,7 @@ export default async function FilePage({ params }: { params: { id: string } }) {
       <JumpNav items={[
         { id: "messages", label: "Messages" },
         { id: "team", label: "Your team" },
+        ...(sheetKind ? [{ id: "numbers", label: sheetKind === "seller" ? "Net sheet" : "Acquisition sheet" }] : []),
         ...(clientOffers.length ? [{ id: "offers", label: "Offers" }] : []),
         { id: "documents", label: "Documents" },
         { id: "tasks", label: "To-do" },
@@ -197,6 +202,8 @@ export default async function FilePage({ params }: { params: { id: string } }) {
           );
         })()}
       </div>
+
+      {sheetKind && file.status !== "lost" && <SheetCard fileId={file.id} kind={sheetKind} sheets={(sheetRows ?? []) as any} who="client" />}
 
       <BackToTop />
 

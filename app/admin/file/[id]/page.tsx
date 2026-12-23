@@ -24,6 +24,8 @@ import { authorNames } from "@/lib/authors";
 import { dayLabel, tourDays } from "@/lib/tours";
 import { blockText } from "@/lib/tourText";
 import RequestRow, { type AdminReq } from "@/components/RequestRow";
+import SheetCard from "@/components/SheetCard";
+import { sheetKindFor } from "@/lib/calc/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,8 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
     ? await supabase.from("tour_blocks").select("id, day, part, status, note").eq("file_id", params.id).order("day", { ascending: true }).limit(60)
     : { data: [] as any[] };
   const f: any = file.data;
+  const sheetKind = sheetKindFor(f.journey);
+  const { data: sheetRows } = sheetKind ? await supabase.from("calc_sheets").select("id, name, summary, updated_at").eq("file_id", f.id).eq("kind", sheetKind).order("updated_at", { ascending: false }) : { data: [] as any[] };
   const todayET = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const needsTour = ["buy", "rent"].includes(f.journey) && f.status === "active" && f.stage_index <= 2 && !(tourRows ?? []).some((t: any) => ["requested", "confirmed"].includes(t.status) && t.day >= todayET);
   const J = JOURNEYS[f.journey] ?? journey(f.journey);
@@ -146,6 +150,7 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           ...(["buy", "rent"].includes(f.journey) ? [{ id: "tours", label: needsTour ? "Tours · schedule" : "Tours", count: (tourRows ?? []).filter((t: any) => t.status === "requested").length }] : []),
           ...(f.journey === "sell" ? [{ id: "offers", label: "Offers", count: offers.length }] : []),
           ...(f.journey === "listing" ? [{ id: "tenant", label: "Tenant and lease", count: (tn?.data ?? []).length }] : []),
+          ...(sheetKind ? [{ id: "numbers", label: sheetKind === "seller" ? "Net sheet" : "Acquisition sheet", count: (sheetRows ?? []).length }] : []),
           { id: "services", label: "Service requests", count: (reqRows ?? []).length },
           { id: "documents", label: "Documents", count: (docs.data ?? []).length },
           { id: "intake", label: "Intake answers" },
@@ -213,6 +218,8 @@ export default async function AdminFile({ params }: { params: { id: string } }) 
           )}
         </div>
       )}
+
+      {sheetKind && <SheetCard fileId={f.id} kind={sheetKind} sheets={(sheetRows ?? []) as any} who="staff" />}
 
       <div className="card" id="services" style={{ scrollMarginTop: 12 }}>
         <h2>Service requests</h2>

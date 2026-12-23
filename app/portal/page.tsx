@@ -10,6 +10,7 @@ import StageTracker from "@/components/StageTracker";
 import { nextStepFor } from "@/lib/nextStep";
 import { signTour } from "@/lib/tourToken";
 import { isTourJourney, LAST_BUTTON_STAGE } from "@/lib/tourStages";
+import { sheetKindFor, SHEET_CREATE } from "@/lib/calc/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +94,7 @@ export default async function Portal() {
               <div className="actions" style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                 {ns.href && ns.label && <Link className="btn sm" href={ns.href}>{ns.label}</Link>}
                 {tourable && ns.href !== tourUrl && <Link className="btn ghost sm" href={tourUrl}>Schedule a tour block</Link>}
+                {sheetKindFor(f.journey) && f.status !== "lost" && <Link className="btn ghost sm" href={`/sheet/${f.id}/${sheetKindFor(f.journey)}`}>{SHEET_CREATE[sheetKindFor(f.journey)!]}</Link>}
                 <QuickMessage fileId={f.id} who={who && who !== "Friend" ? who : "your agent"} />
               </div>
             </div>

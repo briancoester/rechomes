@@ -2,6 +2,7 @@
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sheetKindFor, SHEET_CREATE } from "@/lib/calc/kinds";
 
 export type PipeRow = {
   id: string; number: string; journey: string; journeyLabel: string; name: string; title: string;
@@ -184,6 +185,7 @@ function QuickPanel({ r, meId, canAssign }: { r: PipeRow; meId: string; canAssig
         {r.email && <a className="btn ghost sm" href={`mailto:${r.email}`}>Email</a>}
         {digits && !r.sms && <span className="muted small">No text consent. Call or email.</span>}
         {r.status !== "lost" && <Link className="btn sm" href={`/start/${r.journey}?file=${r.id}&back=${encodeURIComponent("/admin")}`}>{r.profilePct >= 100 ? "Edit profile answers" : `Fill out profile (${r.profilePct}%)`}</Link>}
+        {sheetKindFor(r.journey) && <Link className="btn ghost sm" href={`/sheet/${r.id}/${sheetKindFor(r.journey)}`}>{SHEET_CREATE[sheetKindFor(r.journey)!]}</Link>}
         <Link className="btn ghost sm" href={`/admin/client/${r.clientId}`}>Client profile{r.clientFiles > 1 ? ` (${r.clientFiles} files)` : " · add a file"}</Link>
         {(r.journey === "buy" || r.journey === "finance") && <span className="muted small" style={{ alignSelf: "center" }}>Loan officer: <b>{r.loanOfficer ?? "none yet"}</b></span>}
         {canAssign && r.status === "active" && r.agentId !== meId && <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => act("assign", { professionalId: meId, role: "agent" }, "assign", "Assigned to you.")}>{busy === "assign" ? "Assigning…" : "Assign to me"}</button>}
