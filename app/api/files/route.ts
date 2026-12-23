@@ -1,3 +1,4 @@
+import { assignCoordinator } from "@/lib/coordinator";
 import { NextResponse } from "next/server";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
@@ -62,6 +63,7 @@ export async function POST(req: Request) {
   await logEvent({ fileId: file.id, profileId: user.id, actor: "client", type: "file.opened",
     payload: { journey: j, file_number: file.file_number } });
 
+  await assignCoordinator(file.id);
   await notify("file_opened", file.id);
 
   return NextResponse.json({ fileId: file.id, fileNumber: file.file_number });

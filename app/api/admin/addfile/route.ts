@@ -1,3 +1,4 @@
+import { assignCoordinator } from "@/lib/coordinator";
 import { NextResponse } from "next/server";
 import { supabaseServer, supabaseAdmin } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/events";
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
     await admin.from("assignments").insert({ file_id: file.id, professional_id: user.id, role: "agent", is_primary: true });
     await logEvent({ fileId: file.id, profileId: user.id, actor: "professional", type: "assignment.created", payload: { via: "staff_add" } });
   }
+  await assignCoordinator(file.id, { note: "A team member opened this file for the client." });
   await logEvent({ fileId: file.id, profileId: client.id, actor: "professional", type: "file.opened",
     payload: { journey: j, by: "staff", file_number: file.file_number } });
 

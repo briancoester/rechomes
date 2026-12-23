@@ -1,3 +1,4 @@
+import { assignCoordinator } from "@/lib/coordinator";
 import { NextResponse } from "next/server";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { sheetForEmail } from "@/lib/calc/emailSheet";
@@ -71,6 +72,7 @@ export async function POST(req: Request) {
       if (tasks.length) await admin.from("tasks").insert(tasks);
       await admin.from("messages").insert({ file_id: file.id, author_kind: "system", body: `Thanks ${first}. Your file is open as ${file.file_number}, with the ${kind === "buyer" ? "acquisition" : "net"} sheet you just saved. An agent will reach out soon. Message us here any time.` });
       await logEvent({ fileId: file.id, profileId: userId, actor: "client", type: "file.opened", payload: { journey: j, file_number: file.file_number, via: "calculator" } });
+      await assignCoordinator(file.id, { note: `They saved a ${kind === "buyer" ? "buyer acquisition" : "seller net"} sheet on the public calculator, so they are warm. Reach out while it is fresh.`, extra: [["Calculator result", sheet.key], ["Price", sheet.price ? `$${Math.round(sheet.price).toLocaleString("en-US")}` : "Not entered"]] });
     }
 
     const name = sheet.location || (kind === "buyer" ? "Acquisition sheet" : "Net sheet");
