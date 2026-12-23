@@ -30,8 +30,8 @@ export default async function DripPage({ searchParams }: { searchParams: { j?: s
         </ul>
         <p className="small muted" style={{ margin: "8px 0 0" }}>Review the emails below, send yourself tests, then turn it on.</p>
       </div>
-      <nav className="seg" aria-label="Journeys" style={{ alignSelf: "flex-start" }}>
-        {DRIP_JOURNEYS.map((k) => <Link key={k} href={`/admin/drip?j=${k}`} className={k === j ? "on" : ""}>{NAMES[k]}</Link>)}
+      <nav className="jbtns" aria-label="Journeys">
+        {DRIP_JOURNEYS.map((k) => <Link key={k} href={`/admin/drip?j=${k}`} className={k === j ? "on" : ""} aria-current={k === j ? "page" : undefined}>{NAMES[k]}</Link>)}
       </nav>
       {DRIP[j].map((m, i) => {
         const mail = buildDrip({ journeyKey: j, step: i, fileId: "00000000-0000-0000-0000-000000000000", ownerId: me.id, first: "Alex", voice: prof as any, searchLink: "https://matrix.brightmls.com/Matrix/Public/Portal.aspx?ID=sample" });

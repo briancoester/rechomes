@@ -283,3 +283,9 @@ input.bad,select.bad{border-color:#B33A3A}
 .fielderr{outline:2px solid var(--warn);outline-offset:4px;border-radius:8px}
 /* Intake chips: the pipeline's .chips .chip rule was hiding the selected look. */
 .chips .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:600}
+
+.jbtns{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 8px}
+.jbtns a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:600;font-size:.95rem;text-decoration:none;white-space:nowrap}
+.jbtns a:hover{border-color:var(--harbor)}
+.jbtns a.on{background:var(--harbor);border-color:var(--harbor);color:#fff}
+@media(max-width:640px){.jbtns{display:grid;grid-template-columns:1fr 1fr}.jbtns a{padding:0 10px}}
